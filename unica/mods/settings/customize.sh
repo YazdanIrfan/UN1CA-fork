@@ -102,6 +102,12 @@ if [ -n "$SEARCH_INDEX_RESOURCES" ]; then
             return 0
         fi
 
+        local FRAGMENT_FILE
+        FRAGMENT_FILE="$(find "$APKTOOL_DIR/system/priv-app/SecSettings/SecSettings.apk" -path "*/${FRAGMENT}.smali" -print -quit)"
+        if [ -z "$FRAGMENT_FILE" ] || ! grep -q "SEARCH_INDEX_DATA_PROVIDER" "$FRAGMENT_FILE"; then
+            return 0
+        fi
+
         SMALI_PATCH "system" "system/priv-app/SecSettings/SecSettings.apk" \
             "$SEARCH_INDEX_RESOURCES_SMALI" "replace" \
             'invoke()Ljava/lang/Object;' \
@@ -113,12 +119,8 @@ if [ -n "$SEARCH_INDEX_RESOURCES" ]; then
     for f in \
         "io/mesalabs/unica/settings/UnicaSettingsFragment" \
         "io/mesalabs/unica/settings/extra/ExtraSettingsFragment" \
-        "io/mesalabs/unica/settings/spoof/HideDeveloperStatusFragment" \
         "io/mesalabs/unica/settings/spoof/SpoofSettingsFragment" \
-        "io/mesalabs/unica/settings/ui/UISettingsFragment" \
-        "io/mesalabs/unica/settings/spoof/CameraFeatureFragment" \
-        "io/mesalabs/unica/settings/font/FontSelectorFragment" \
-        "io/mesalabs/unica/settings/extra/ScpmAllowlistFragment"; do
+        "io/mesalabs/unica/settings/ui/UISettingsFragment"; do
         ADD_UNICA_SETTINGS_SEARCH_INDEX_DATA_PROVIDER "$f" || return 1
     done
 fi

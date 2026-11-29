@@ -895,146 +895,131 @@
     goto/16 :goto_0
 
     :cond_a
-    move v5, v9
-
     move/from16 v20, v12
 
     move/from16 v21, v13
 
-    if-ne v11, v5, :cond_10
+    const/4 v5, 0x1
 
-    if-eqz v20, :cond_10
+    if-le v11, v5, :cond_check_keys
 
-    if-eqz v21, :cond_10
+    goto :goto_invalid
 
-    if-eqz v14, :cond_10
+    :cond_check_keys
+    const/4 v10, 0x0
 
-    if-nez v15, :cond_b
+    if-eqz v20, :cond_check_rsa
 
-    goto :goto_8
+    if-nez v21, :cond_ecdsa_check_certs
 
-    :cond_b
+    goto :goto_invalid
+
+    :cond_ecdsa_check_certs
     invoke-virtual {v0}, Ljava/util/ArrayList;->isEmpty()Z
 
     move-result v5
 
-    if-nez v5, :cond_f
+    if-eqz v5, :cond_ecdsa_parse_certs
 
-    invoke-virtual {v4}, Ljava/util/ArrayList;->isEmpty()Z
+    goto :goto_invalid
 
-    move-result v5
-
-    if-eqz v5, :cond_c
-
-    goto :goto_7
-
-    :cond_c
-    const-string v5, "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAr7bHgiuxpwHsK7Qui8xUFmOr75gvMsd/dTEDDJdSSxtf6An7xyqpRR90PL2abxM1dEqlXnf2tqw1Ne4Xwl5jlRfdnJLmN0pTy/4lj4/7tv0Sk3iiKkypnEUtR6WfMgH0QZfKHM1+di+y9TFRtv6y//0rb+T+W8a9nsNL/ggjnar86461qO0rOs2cXjp3kOG1FEJ5MVmFmBGtnrKpa73XpXyTqRxB/M0n1n/W9nGqC4FSYa04T6N5RIZGBN2z2MT5IKGbFlbC8UrW0DxW7AYImQQcHtGl/m00QLVWutHQoVJYnFPlXTcHYvASLu+RhhsbDmxMgJJ0mcDpvsC4PjvB+TxywElgS70vE0XmLD+OJtvsBslHZvPBKCOdT0MS+tgSOIfga+z1Z1g7+DVagf7quvmag8jfPioyKvxnK/EgsTUVi2ghzq8wm27ud/mIM7AY2qEORR8Go3TVB4HzWQgpZrt3i5MIlCaY504LzSRiigHCzAPlHws+W0rB5N+er5/2pJKnfBSDiCiFAVtCLOZ7gLiMm0jhO2B6tUXHI/+MRPjy02i59lINMRRev56GKtcd9qO/0kUJWdZTdA2XoS82ixPvZtXQpUpuL12ab+9EaDK8Z4RHJYYfCT3Q5vNAXaiWQ+8PTWm2QgBR/bkwSWc+NpUFgNPN9PvQi8WEg5UmAGMCAwEAAQ=="
-
-    move/from16 v6, v16
-
-    invoke-static {v5, v6}, Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
+    :cond_ecdsa_parse_certs
+    :try_start_5
+    invoke-virtual {v0}, Ljava/util/ArrayList;->iterator()Ljava/util/Iterator;
 
     move-result-object v5
 
-    :try_start_5
-    invoke-virtual {v0}, Ljava/util/ArrayList;->getLast()Ljava/lang/Object;
+    :goto_ecdsa_loop
+    invoke-interface {v5}, Ljava/util/Iterator;->hasNext()Z
 
-    move-result-object v0
+    move-result v6
 
-    check-cast v0, Ljava/lang/String;
+    if-eqz v6, :cond_ecdsa_ok
 
-    invoke-static {v0}, Lio/mesalabs/unica/settings/keybox/KeyboxUtils;->parseCertificate(Ljava/lang/String;)Ljava/security/cert/X509Certificate;
+    invoke-interface {v5}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
-    move-result-object v0
+    move-result-object v6
 
-    invoke-virtual {v0}, Ljava/security/cert/X509Certificate;->getPublicKey()Ljava/security/PublicKey;
+    check-cast v6, Ljava/lang/String;
 
-    move-result-object v0
+    invoke-static {v6}, Lio/mesalabs/unica/settings/keybox/KeyboxUtils;->parseCertificate(Ljava/lang/String;)Ljava/security/cert/X509Certificate;
 
-    invoke-interface {v0}, Ljava/security/PublicKey;->getEncoded()[B
+    goto :goto_ecdsa_loop
 
-    move-result-object v0
-
-    invoke-static {v0, v5}, Ljava/util/Arrays;->equals([B[B)Z
-
-    move-result v0
-
-    if-eqz v0, :cond_e
-
-    invoke-virtual {v4}, Ljava/util/ArrayList;->getLast()Ljava/lang/Object;
-
-    move-result-object v0
-
-    check-cast v0, Ljava/lang/String;
-
-    invoke-static {v0}, Lio/mesalabs/unica/settings/keybox/KeyboxUtils;->parseCertificate(Ljava/lang/String;)Ljava/security/cert/X509Certificate;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/security/cert/X509Certificate;->getPublicKey()Ljava/security/PublicKey;
-
-    move-result-object v0
-
-    invoke-interface {v0}, Ljava/security/PublicKey;->getEncoded()[B
-
-    move-result-object v0
-
-    invoke-static {v0, v5}, Ljava/util/Arrays;->equals([B[B)Z
-
-    move-result v0
-
-    if-nez v0, :cond_d
-
-    goto :goto_5
-
-    :cond_d
-    const/16 v19, 0x1
-
-    return v19
-
-    :cond_e
-    :goto_5
-    const/4 v6, 0x4
-
-    invoke-static {v1, v6}, Lio/mesalabs/unica/settings/keybox/KeyboxUtils;->showToast(Landroid/content/Context;I)V
+    :cond_ecdsa_ok
+    const/4 v10, 0x1
     :try_end_5
     .catch Ljava/security/cert/CertificateException; {:try_start_5 .. :try_end_5} :catch_1
     .catch Ljava/lang/IllegalArgumentException; {:try_start_5 .. :try_end_5} :catch_1
 
-    const/16 v16, 0x0
+    :cond_check_rsa
+    if-eqz v14, :cond_check_any
 
-    return v16
+    if-nez v15, :cond_rsa_check_certs
+
+    goto :goto_invalid
+
+    :cond_rsa_check_certs
+    invoke-virtual {v4}, Ljava/util/ArrayList;->isEmpty()Z
+
+    move-result v5
+
+    if-eqz v5, :cond_rsa_parse_certs
+
+    goto :goto_invalid
+
+    :cond_rsa_parse_certs
+    :try_start_6
+    invoke-virtual {v4}, Ljava/util/ArrayList;->iterator()Ljava/util/Iterator;
+
+    move-result-object v4
+
+    :goto_rsa_loop
+    invoke-interface {v4}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v5
+
+    if-eqz v5, :cond_rsa_ok
+
+    invoke-interface {v4}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v5
+
+    check-cast v5, Ljava/lang/String;
+
+    invoke-static {v5}, Lio/mesalabs/unica/settings/keybox/KeyboxUtils;->parseCertificate(Ljava/lang/String;)Ljava/security/cert/X509Certificate;
+
+    goto :goto_rsa_loop
+
+    :cond_rsa_ok
+    const/4 v10, 0x1
+    :try_end_6
+    .catch Ljava/security/cert/CertificateException; {:try_start_6 .. :try_end_6} :catch_1
+    .catch Ljava/lang/IllegalArgumentException; {:try_start_6 .. :try_end_6} :catch_1
+
+    :cond_check_any
+    if-nez v10, :cond_success
+
+    goto :goto_invalid
+
+    :cond_success
+    const/4 v0, 0x1
+
+    return v0
 
     :catch_1
     move-exception v0
 
     invoke-static {v3, v2, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
+    :goto_invalid
     const/4 v5, 0x3
 
     invoke-static {v1, v5}, Lio/mesalabs/unica/settings/keybox/KeyboxUtils;->showToast(Landroid/content/Context;I)V
 
-    :goto_6
-    const/16 v16, 0x0
+    const/4 v0, 0x0
 
-    return v16
-
-    :cond_f
-    :goto_7
-    const/4 v5, 0x3
-
-    invoke-static {v1, v5}, Lio/mesalabs/unica/settings/keybox/KeyboxUtils;->showToast(Landroid/content/Context;I)V
-
-    return v16
-
-    :cond_10
-    :goto_8
-    const/4 v5, 0x3
-
-    invoke-static {v1, v5}, Lio/mesalabs/unica/settings/keybox/KeyboxUtils;->showToast(Landroid/content/Context;I)V
-
-    return v16
+    return v0
 
     :catch_2
     move-exception v0
@@ -1045,7 +1030,9 @@
 
     invoke-static {v1, v2}, Lio/mesalabs/unica/settings/keybox/KeyboxUtils;->showToast(Landroid/content/Context;I)V
 
-    goto :goto_6
+    const/4 v0, 0x0
+
+    return v0
 
     :sswitch_data_0
     .sparse-switch

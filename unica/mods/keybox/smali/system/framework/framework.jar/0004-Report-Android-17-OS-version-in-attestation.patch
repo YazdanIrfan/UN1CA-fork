@@ -1,37 +1,185 @@
 From a25013c7438b0c3a8a77b1ffb3c37f5aea62656e Mon Sep 17 00:00:00 2001
 From: kusti420 <kristjan0@live.com>
 Date: Tue, 27 Oct 2026 17:37:44 +0200
-Subject: [PATCH] Report the Android 17 OS version in forged attestations
+Subject: [PATCH] Report matching OS version in forged attestations
 
-KeyboxUtils.getOSVersion() maps SDK_INT 33-36 to the KeyMint osVersion
-(130000-160000) and falls back to 0 for anything else, so on One UI 9
-(SDK 37) every keybox-signed attestation carried osVersion 0, which a real
-Android 17 device never reports. Map SDK 37 to 170000.
 ---
- smali_classes6/io/mesalabs/unica/KeyboxUtils.smali | 6 ++++++
- 1 file changed, 6 insertions(+)
+ smali_classes6/io/mesalabs/unica/KeyboxUtils.smali | 60 +++++++++++++++++++---
+ 1 file changed, 52 insertions(+), 8 deletions(-)
 
 diff --git a/smali_classes6/io/mesalabs/unica/KeyboxUtils.smali b/smali_classes6/io/mesalabs/unica/KeyboxUtils.smali
 index c6bc67e..de41f03 100644
 --- a/smali_classes6/io/mesalabs/unica/KeyboxUtils.smali
 +++ b/smali_classes6/io/mesalabs/unica/KeyboxUtils.smali
-@@ -1486,6 +1486,11 @@
+@@ -1475,47 +1475,128 @@
+     return-object v0
+ .end method
  
-     return v0
- 
-+    :pswitch_4
+-.method static blacklist getOSVersion()I
+-    .locals 1
+-
+-    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
+-
+-    packed-switch v0, :pswitch_data_0
+-
+-    const/4 v0, 0x0
+-
+-    return v0
+-
+-    :pswitch_0
+-    const v0, 0x27100
+-
+-    return v0
+-
+-    :pswitch_1
+-    const v0, 0x249f0
+-
+-    return v0
+-
+-    :pswitch_2
+-    const v0, 0x222e0
+-
+-    return v0
+-
+-    :pswitch_3
+-    const v0, 0x1fbd0
+-
+-    return v0
+-
+-    nop
+-
+-    :pswitch_data_0
+-    .packed-switch 0x21
+-        :pswitch_3
+-        :pswitch_2
+-        :pswitch_1
+-        :pswitch_0
+-    .end packed-switch
+-.end method
++.method static blacklist getOSVersion()I
++    .locals 2
++
++    :try_start_0
++    sget-object v0, Landroid/os/Build$VERSION;->RELEASE:Ljava/lang/String;
++
++    if-eqz v0, :cond_fallback
++
++    const-string v1, "14"
++
++    invoke-virtual {v0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_check_15
++
++    const v0, 0x222e0
++
++    return v0
++
++    :cond_check_15
++    const-string v1, "15"
++
++    invoke-virtual {v0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_check_16
++
++    const v0, 0x249f0
++
++    return v0
++
++    :cond_check_16
++    const-string v1, "16"
++
++    invoke-virtual {v0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_check_17
++
++    const v0, 0x27100
++
++    return v0
++
++    :cond_check_17
++    const-string v1, "17"
++
++    invoke-virtual {v0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_check_13
++
 +    const v0, 0x29810
 +
 +    return v0
 +
-     :pswitch_0
-     const v0, 0x27100
- 
-@@ -1514,6 +1519,7 @@
-         :pswitch_2
-         :pswitch_1
-         :pswitch_0
++    :cond_check_13
++    const-string v1, "13"
++
++    invoke-virtual {v0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_fallback
++
++    const v0, 0x1fbd0
++
++    return v0
++    :try_end_0
++    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
++
++    :catch_0
++    move-exception v0
++
++    :cond_fallback
++    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
++
++    packed-switch v0, :pswitch_data_0
++
++    const/4 v0, 0x0
++
++    return v0
++
++    :pswitch_0
++    const v0, 0x29810
++
++    return v0
++
++    :pswitch_1
++    const v0, 0x27100
++
++    return v0
++
++    :pswitch_2
++    const v0, 0x249f0
++
++    return v0
++
++    :pswitch_3
++    const v0, 0x222e0
++
++    return v0
++
++    :pswitch_4
++    const v0, 0x1fbd0
++
++    return v0
++
++    nop
++
++    :pswitch_data_0
++    .packed-switch 0x21
 +        :pswitch_4
-     .end packed-switch
- .end method
++        :pswitch_3
++        :pswitch_2
++        :pswitch_1
++        :pswitch_0
++    .end packed-switch
++.end method
  
+ .method static blacklist getSecurityPatchLevel(Z)I
+     .locals 4
+-- 
+2.55.0

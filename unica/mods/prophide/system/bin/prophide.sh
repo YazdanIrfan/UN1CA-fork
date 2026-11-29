@@ -15,9 +15,11 @@ rezetprop -n ro.boot.vbmeta.invalidate_on_error "yes"
     rezetprop -n ro.boot.vbmeta.public_key_digest "$(dd if=/dev/block/by-name/vbmeta bs=1 skip=PK_OFFSET count=PK_SIZE 2> /dev/null | sha256sum -b)"
 rezetprop -n ro.boot.vbmeta.size "VB_SIZE"
 rezetprop -n ro.boot.warranty_bit "0"
+rezetprop -n ro.warranty_bit "0"
 rezetprop -n ro.boot.verifiedbootstate "green"
 rezetprop -n ro.boot.veritymode "enforcing"
 rezetprop -n ro.vendor.boot.warranty_bit "0"
+rezetprop -n ro.vendor.warranty_bit "0"
 rezetprop -n ro.vendor.build.security_patch "$(getprop ro.build.version.security_patch)"
 # Android 16+ (API 36) no longer has sys.oem_unlock_allowed (nothing in framework/services sets or reads it), so
 # creating it there is itself a spoofing tell: detectors flag any value of it on API >= 36.

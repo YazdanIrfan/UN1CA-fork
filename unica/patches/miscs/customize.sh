@@ -12,6 +12,11 @@ SMALI_PATCH "system" "system/framework/framework.jar" \
     'ro.product.device' \
     'ro.product.vendor.device'
 
+# Bypass carrier tethering provisioning check (fixes hotspot on LATAM/carrier CSCs such as TPA and GTO)
+SMALI_PATCH "system" "system/framework/framework.jar" \
+    "smali_classes7/com/samsung/android/wifi/SemWifiApCust.smali" "return" \
+    'isProvisioningNeeded()Z' 'false'
+
 # Disable AOSP CrashRecovery RescueParty, which is no longer in services.jar
 SET_PROP "system" "persist.sys.disable_rescue" "true"
 

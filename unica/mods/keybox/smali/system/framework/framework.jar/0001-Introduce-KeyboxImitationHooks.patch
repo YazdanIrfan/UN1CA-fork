@@ -24,8 +24,8 @@ Subject: [PATCH] Introduce KeyboxImitationHooks
  .../KeyboxOperationUtils$SignOperation.smali  |  271 ++
  .../mesalabs/unica/KeyboxOperationUtils.smali |  158 +
  ...eyboxUtils$$ExternalSyntheticLambda0.smali |   30 +
- .../io/mesalabs/unica/KeyboxUtils.smali       | 2372 +++++++++++
- 21 files changed, 11637 insertions(+), 28 deletions(-)
+ .../io/mesalabs/unica/KeyboxUtils.smali       | 2387 +++++++++++
+ 21 files changed, 11652 insertions(+), 28 deletions(-)
  create mode 100644 smali_classes6/io/mesalabs/unica/IKeyboxProvider.smali
  create mode 100644 smali_classes6/io/mesalabs/unica/KeyProviderManager$DefaultKeyboxProvider.smali
  create mode 100644 smali_classes6/io/mesalabs/unica/KeyProviderManager-IA.smali
@@ -9579,7 +9579,7 @@ new file mode 100644
 index 00000000..c6bc67e8
 --- /dev/null
 +++ b/smali_classes6/io/mesalabs/unica/KeyboxUtils.smali
-@@ -0,0 +1,2390 @@
+@@ -0,0 +1,2387 @@
 +.class final Lio/mesalabs/unica/KeyboxUtils;
 +.super Ljava/lang/Object;
 +.source "KeyboxUtils.java"

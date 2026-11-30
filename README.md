@@ -25,37 +25,40 @@ The goal is to deliver a fast, smooth and modern UX while offering additional to
 
 # Features
 ### Core features:
-- Based on Samsung Galaxy A34 5G (`a34x`) Native Base (MSSI) with Galaxy S24 FE (`b7sxxx`) flagship feature ports
+- Based on Samsung Galaxy A34 5G (`a34x`) Native Base (MSSI)
 - EROFS powered
-- Galaxy S25 wallpapers, notification sounds and brand sounds included
-- Galaxy AI suite ported:
-  - Generative photo edit & photo assist (PhotoEditor AI Full)
-  - Drawing assist (SketchBook)
-  - Interpreter (Bixby Interpreter)
-  - Generative AI wallpapers (AiWallpaper & AICore)
-  - Audio, object, shadow and reflection erasers
-  - Image clipper & smart lasso
-  - Live effects & 3D photo (LiveEffectService)
-  - Semantic search & AI revital
-- High end One UI animations
+- Galaxy S25 notification sounds and brand audio included
+- Galaxy AI support
+  - Audio eraser
+  - Browsing assist
+  - Call assist
+  - Drawing assist
+  - Interpreter
+  - Note assist
+  - Now brief
+  - Photo assist
+  - Semantic search
+  - Transcript assist
+  - Writing assist
+- High end animations
 - Native/live blur support
 - AOD clock transition support
-- Adaptive refresh rate support (seamless 60Hz/120Hz dynamic switching)
+- Adaptive color tone support
+- Adaptive refresh rate support
 - Extra brightness support
-- Edge lighting support
-- Battery health & regulatory info support
+- Picture remaster support
+- Object, shadow and reflection eraser support
+- Image clipper support
 - Multi user support
 - Camera privacy toggle support
-- Debloated from useless system services and telemetry bloatware
+- Debloated from useless system services/additional apps
 - Dual Messenger available for all apps
-- Custom FlipFont fonts support (install any third-party font)
+- Custom FlipFont fonts support
 - Outdoor mode support
-- Auto PIN confirm with 4 digits (without pressing OK)
+- Auto PIN confirm with 4 digits
 - [BluetoothLibraryPatcher](https://github.com/3arthur6/BluetoothLibraryPatcher) integrated
 - [KnoxPatch](https://github.com/salvogiangri/KnoxPatch) integrated
-- Extra CSC features enabled (Call recording, Hiya caller ID, Network speed in status bar)
-
-> **Note on DeX**: Samsung DeX is not supported on Galaxy A34 5G due to hardware lack of DisplayPort over USB-C.
+- Extra CSC features enabled (Call recording, Hiya, Network speed in status bar, AltZLife)
 
 ### UN1CA-exclusive features:
 - Integrated OTA updates app

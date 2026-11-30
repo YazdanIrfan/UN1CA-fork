@@ -25,43 +25,37 @@ The goal is to deliver a fast, smooth and modern UX while offering additional to
 
 # Features
 ### Core features:
-- Based on the latest stable Galaxy S22 firmware (or native stock base for select devices such as Galaxy A34 5G `a34x`)
+- Based on Samsung Galaxy A34 5G (`a34x`) Native Base (MSSI) with Galaxy S24 FE (`b7sxxx`) flagship feature ports
 - EROFS powered
-- Galaxy S25 wallpapers/sounds included
-- Galaxy AI support
-  - Audio eraser
-  - Browsing assist
-  - Call assist
-  - Drawing assist
-  - Interpreter
-  - Note assist
-  - Now brief
-  - Photo assist
-  - Semantic search
-  - Transcript assist
-  - Writing assist
-- High end animations
+- Galaxy S25 wallpapers, notification sounds and brand sounds included
+- Galaxy AI suite ported:
+  - Generative photo edit & photo assist (PhotoEditor AI Full)
+  - Drawing assist (SketchBook)
+  - Interpreter (Bixby Interpreter)
+  - Generative AI wallpapers (AiWallpaper & AICore)
+  - Audio, object, shadow and reflection erasers
+  - Image clipper & smart lasso
+  - Live effects & 3D photo (LiveEffectService)
+  - Semantic search & AI revital
+- High end One UI animations
 - Native/live blur support
 - AOD clock transition support
-- Adaptive color tone support
-- Adaptive refresh rate support
+- Adaptive refresh rate support (seamless 60Hz/120Hz dynamic switching)
 - Extra brightness support
-- Picture remaster support
-- Object, shadow and reflection eraser support
-- Image clipper support
+- Edge lighting support
+- Battery health & regulatory info support
 - Multi user support
-- Samsung DeX support*
 - Camera privacy toggle support
-- Debloated from useless system services/additional apps
+- Debloated from useless system services and telemetry bloatware
 - Dual Messenger available for all apps
-- Custom FlipFont fonts support
+- Custom FlipFont fonts support (install any third-party font)
 - Outdoor mode support
-- Auto PIN confirm with 4 digits
+- Auto PIN confirm with 4 digits (without pressing OK)
 - [BluetoothLibraryPatcher](https://github.com/3arthur6/BluetoothLibraryPatcher) integrated
 - [KnoxPatch](https://github.com/salvogiangri/KnoxPatch) integrated
-- Extra CSC features enabled (Call recording, Hiya, Network speed in status bar, AltZLife)
+- Extra CSC features enabled (Call recording, Hiya caller ID, Network speed in status bar)
 
-\* DeX via HDMI not available for devices without USB-C DP support
+> **Note on DeX**: Samsung DeX is not supported on Galaxy A34 5G due to hardware lack of DisplayPort over USB-C.
 
 ### UN1CA-exclusive features:
 - Integrated OTA updates app

@@ -82,7 +82,7 @@ jobs:
           df -h
 
       - name: Set up build environment
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
           sudo rm -rf /etc/needrestart /etc/apt/apt.conf.d/*needrestart* 2>/dev/null || true
           cat << 'EOF' | sudo tee /etc/apt/apt.conf.d/99ci-settings

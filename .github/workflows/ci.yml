@@ -82,42 +82,50 @@ jobs:
           df -h
 
       - name: Set up build environment
-        timeout-minutes: 25
+        timeout-minutes: 10
         run: |
           sudo rm -rf /etc/needrestart /etc/apt/apt.conf.d/*needrestart* 2>/dev/null || true
+          sudo mkdir -p /var/cache/apt/archives/partial
           cat << 'EOF' | sudo tee /etc/apt/apt.conf.d/99ci-settings
-          Acquire::http::Timeout "20";
-          Acquire::https::Timeout "20";
-          Acquire::Retries "3";
-          Acquire::ForceIPv4 "true";
+          Acquire::http::Timeout "15";
+          Acquire::https::Timeout "15";
+          Acquire::Retries "2";
+          Acquire::http::Pipeline-Depth "0";
+          DPkg::Lock::Timeout "60";
           APT::Get::Assume-Yes "true";
           EOF
           sudo find /etc/apt/sources.list.d/ -type f ! -name "ubuntu.sources" -exec mv {} {}.disabled \; 2>/dev/null || true
-          sudo sed -i 's|https://archive.ubuntu.com|http://archive.ubuntu.com|g' /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list 2>/dev/null || true
-          for i in 1 2 3; do
-            echo "Running apt-get update (attempt $i)..."
-            if sudo apt-get update; then
-              break
-            fi
-            if [ "$i" -eq 1 ]; then
-              echo "Switching to http://archive.ubuntu.com/ubuntu..."
-              sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list 2>/dev/null || true
-            elif [ "$i" -eq 2 ]; then
-              echo "Switching to http://security.ubuntu.com/ubuntu..."
-              sudo sed -i 's|http://archive.ubuntu.com/ubuntu|http://security.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list 2>/dev/null || true
-            fi
-            sleep 3
-          done
           PACKAGES="7zip attr ccache clang curl ffmpeg jq libbrotli-dev libbz2-dev libgtest-dev libprotobuf-dev libunwind-dev libpcre2-dev libzstd-dev lld protobuf-compiler webp xxd"
-          for i in 1 2 3; do
-            echo "Running apt-get install (attempt $i)..."
-            if sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -yq --no-install-recommends \
+          MIRRORS=(
+            ""
+            "http://archive.ubuntu.com/ubuntu"
+            "https://mirrors.kernel.org/ubuntu"
+            "http://security.ubuntu.com/ubuntu"
+          )
+          INSTALLED=false
+          for mirror in "${MIRRORS[@]}"; do
+            if [ -n "$mirror" ]; then
+              echo "Switching APT mirror to $mirror..."
+              sudo sed -i -E "s|https?://[^/]+/ubuntu|$mirror|g" /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list 2>/dev/null || true
+            fi
+            echo "Running apt-get update..."
+            if ! sudo timeout 60 apt-get update; then
+              echo "apt-get update failed or timed out, trying next mirror..."
+              continue
+            fi
+            echo "Running apt-get install..."
+            if sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a timeout 180 apt-get install -yq --no-install-recommends \
               -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" \
               $PACKAGES; then
+              INSTALLED=true
               break
             fi
-            sleep 5
+            echo "apt-get install failed or timed out, trying next mirror..."
           done
+          if [ "$INSTALLED" != "true" ]; then
+            echo "Failed to install build environment packages from all mirrors"
+            exit 1
+          fi
           sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y needrestart 2>/dev/null || true
           sudo modprobe erofs 2>/dev/null || true
           sudo modprobe f2fs 2>/dev/null || true

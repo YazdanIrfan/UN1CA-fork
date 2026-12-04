@@ -1,26 +1,26 @@
 diff --git a/smali_classes2/com/android/server/policy/PhoneWindowManager.smali b/smali_classes2/com/android/server/policy/PhoneWindowManager.smali
-index eddc16a..99dd9ad 100644
+index adea776..03998a1 100644
 --- a/smali_classes2/com/android/server/policy/PhoneWindowManager.smali
 +++ b/smali_classes2/com/android/server/policy/PhoneWindowManager.smali
 @@ -6431,6 +6431,10 @@
      iput-object p2, p1, Lcom/android/server/policy/DisplayFoldDurationLogger;->mLastChanged:Ljava/lang/Long;
  
-     :cond_7b
+     :cond_2
 +    iget-object p1, p0, Lcom/android/server/policy/PhoneWindowManager;->mContext:Landroid/content/Context;
 +
 +    invoke-static {p1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->onScreenOff(Landroid/content/Context;)V
 +
      sget-boolean p1, Lcom/samsung/android/rune/CoreRune;->FW_APPLOCK:Z
  
-     if-eqz p1, :cond_99
+     if-eqz p1, :cond_3
 diff --git a/smali_classes2/com/android/server/wm/AbsAppSnapshotController.smali b/smali_classes2/com/android/server/wm/AbsAppSnapshotController.smali
-index 485fa98..df7ad2e 100644
+index 49a49b8..46a6a5c 100644
 --- a/smali_classes2/com/android/server/wm/AbsAppSnapshotController.smali
 +++ b/smali_classes2/com/android/server/wm/AbsAppSnapshotController.smali
 @@ -893,12 +893,30 @@
      return v1
  
-     :cond_10
+     :cond_1
 +    iget-object v0, p0, Lcom/android/server/wm/AbsAppSnapshotController;->mService:Lcom/android/server/wm/WindowManagerService;
 +
 +    iget-object v0, v0, Lcom/android/server/wm/WindowManagerService;->mContext:Landroid/content/Context;
@@ -29,7 +29,7 @@ index 485fa98..df7ad2e 100644
  
      move-result-object p0
  
-     if-eqz p0, :cond_27
+     if-eqz p0, :cond_3
  
 +    iget-object p1, p0, Lcom/android/server/wm/ActivityRecord;->packageName:Ljava/lang/String;
 +
@@ -49,13 +49,13 @@ index 485fa98..df7ad2e 100644
  
      const/4 v0, 0x1
 diff --git a/smali_classes2/com/android/server/wm/ActivityStarter.smali b/smali_classes2/com/android/server/wm/ActivityStarter.smali
-index 99fbca7..5f2a569 100644
+index 1ba102d..0c7805c 100644
 --- a/smali_classes2/com/android/server/wm/ActivityStarter.smali
 +++ b/smali_classes2/com/android/server/wm/ActivityStarter.smali
 @@ -9247,6 +9247,50 @@
-     goto :goto_c69
+     goto :goto_4f
  
-     :goto_c79
+     :goto_51
 +    if-eqz v4, :cond_unica_applock_skip
 +
 +    iget-object v1, v4, Landroid/content/pm/ActivityInfo;->packageName:Ljava/lang/String;
@@ -100,17 +100,17 @@ index 99fbca7..5f2a569 100644
 +    const/4 v7, 0x0
 +
 +    :cond_unica_applock_skip
-     if-eqz v13, :cond_caa
+     if-eqz v13, :cond_64
  
      iget-object v2, v13, Landroid/content/pm/ResolveInfo;->auxiliaryInfo:Landroid/content/pm/AuxiliaryResolveInfo;
 diff --git a/smali_classes2/com/android/server/wm/ActivityTaskManagerService.smali b/smali_classes2/com/android/server/wm/ActivityTaskManagerService.smali
-index 49bca97..393d60e 100644
+index 0e0df2c..91b2788 100644
 --- a/smali_classes2/com/android/server/wm/ActivityTaskManagerService.smali
 +++ b/smali_classes2/com/android/server/wm/ActivityTaskManagerService.smali
 @@ -26414,6 +26414,19 @@
      move-result-wide v1
  
-     :try_start_1b
+     :try_start_0
 +    invoke-static {p0, p1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->interceptRecentsLaunch(Lcom/android/server/wm/ActivityTaskManagerService;I)Z
 +
 +    move-result v0

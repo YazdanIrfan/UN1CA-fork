@@ -3,6 +3,13 @@
     <string name="keywords_unica_settings">UN1CA-fork Settings</string>
     <string name="menu_key_unica_top_settings">top_level_unica</string>
     <string name="unica_allow_downgrade_title">Allow application downgrade</string>
+    <string name="unica_applock_apps_title">Locked apps</string>
+    <string name="unica_applock_enable_summary">Require biometrics or screen lock to open selected apps.</string>
+    <string name="unica_applock_enable_title">Enable App lock</string>
+    <string name="unica_applock_hide_recents_summary">Blur or hide locked app thumbnails in the Recent apps screen.</string>
+    <string name="unica_applock_hide_recents_title">Hide app previews in Recents</string>
+    <string name="unica_applock_title">App lock</string>
+    <string name="keywords_unica_applock">app lock, lock apps, privacy, security</string>
     <string name="unica_disable_signature_verification_title">Disable signature verification</string>
     <string name="unica_allow_sdkbypass_title">Disable low target SDK block</string>
     <string name="unica_asks_title">Disable ASKS</string>

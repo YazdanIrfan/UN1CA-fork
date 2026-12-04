@@ -120,7 +120,8 @@ if [ -n "$SEARCH_INDEX_RESOURCES" ]; then
         "io/mesalabs/unica/settings/UnicaSettingsFragment" \
         "io/mesalabs/unica/settings/extra/ExtraSettingsFragment" \
         "io/mesalabs/unica/settings/spoof/SpoofSettingsFragment" \
-        "io/mesalabs/unica/settings/ui/UISettingsFragment"; do
+        "io/mesalabs/unica/settings/ui/UISettingsFragment" \
+        "io/mesalabs/unica/settings/applock/AppLockSettingsFragment"; do
         ADD_UNICA_SETTINGS_SEARCH_INDEX_DATA_PROVIDER "$f" || return 1
     done
 fi

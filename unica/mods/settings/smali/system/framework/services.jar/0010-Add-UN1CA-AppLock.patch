@@ -1,0 +1,1135 @@
+diff --git a/smali_classes2/com/android/server/policy/PhoneWindowManager.smali b/smali_classes2/com/android/server/policy/PhoneWindowManager.smali
+index eddc16a..99dd9ad 100644
+--- a/smali_classes2/com/android/server/policy/PhoneWindowManager.smali
++++ b/smali_classes2/com/android/server/policy/PhoneWindowManager.smali
+@@ -6431,6 +6431,10 @@
+     iput-object p2, p1, Lcom/android/server/policy/DisplayFoldDurationLogger;->mLastChanged:Ljava/lang/Long;
+ 
+     :cond_7b
++    iget-object p1, p0, Lcom/android/server/policy/PhoneWindowManager;->mContext:Landroid/content/Context;
++
++    invoke-static {p1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->onScreenOff(Landroid/content/Context;)V
++
+     sget-boolean p1, Lcom/samsung/android/rune/CoreRune;->FW_APPLOCK:Z
+ 
+     if-eqz p1, :cond_99
+diff --git a/smali_classes2/com/android/server/wm/AbsAppSnapshotController.smali b/smali_classes2/com/android/server/wm/AbsAppSnapshotController.smali
+index 485fa98..df7ad2e 100644
+--- a/smali_classes2/com/android/server/wm/AbsAppSnapshotController.smali
++++ b/smali_classes2/com/android/server/wm/AbsAppSnapshotController.smali
+@@ -893,12 +893,30 @@
+     return v1
+ 
+     :cond_10
++    iget-object v0, p0, Lcom/android/server/wm/AbsAppSnapshotController;->mService:Lcom/android/server/wm/WindowManagerService;
++
++    iget-object v0, v0, Lcom/android/server/wm/WindowManagerService;->mContext:Landroid/content/Context;
++
+     invoke-virtual {p0, p1}, Lcom/android/server/wm/AbsAppSnapshotController;->getTopActivity(Lcom/android/server/wm/WindowContainer;)Lcom/android/server/wm/ActivityRecord;
+ 
+     move-result-object p0
+ 
+     if-eqz p0, :cond_27
+ 
++    iget-object p1, p0, Lcom/android/server/wm/ActivityRecord;->packageName:Ljava/lang/String;
++
++    invoke-static {v0, p1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->shouldHideSnapshot(Landroid/content/Context;Ljava/lang/String;)Z
++
++    move-result p1
++
++    if-eqz p1, :cond_unica_snap_ok
++
++    const/4 p0, 0x1
++
++    return p0
++
++    :cond_unica_snap_ok
++
+     iget-boolean p1, p0, Lcom/android/server/wm/ActivityRecord;->mEnableRecentsScreenshot:Z
+ 
+     const/4 v0, 0x1
+diff --git a/smali_classes2/com/android/server/wm/ActivityStarter.smali b/smali_classes2/com/android/server/wm/ActivityStarter.smali
+index 99fbca7..5f2a569 100644
+--- a/smali_classes2/com/android/server/wm/ActivityStarter.smali
++++ b/smali_classes2/com/android/server/wm/ActivityStarter.smali
+@@ -9247,6 +9247,50 @@
+     goto :goto_c69
+ 
+     :goto_c79
++    if-eqz v4, :cond_unica_applock_skip
++
++    iget-object v1, v4, Landroid/content/pm/ActivityInfo;->packageName:Ljava/lang/String;
++
++    iget-object v2, v3, Lcom/android/server/wm/ActivityStarter;->mService:Lcom/android/server/wm/ActivityTaskManagerService;
++
++    iget-object v2, v2, Lcom/android/server/wm/ActivityTaskManagerService;->mContext:Landroid/content/Context;
++
++    invoke-static {v2, v1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->isPackageLocked(Landroid/content/Context;Ljava/lang/String;)Z
++
++    move-result v2
++
++    if-eqz v2, :cond_unica_applock_skip
++
++    invoke-static {v1, v5}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->buildConfirmIntent(Ljava/lang/String;Landroid/content/Intent;)Landroid/content/Intent;
++
++    move-result-object v2
++
++    iget-object v1, v3, Lcom/android/server/wm/ActivityStarter;->mSupervisor:Lcom/android/server/wm/ActivityTaskSupervisor;
++
++    invoke-static {v1, v2, v8}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->resolveConfirmIntent(Lcom/android/server/wm/ActivityTaskSupervisor;Landroid/content/Intent;I)Landroid/content/pm/ResolveInfo;
++
++    move-result-object v1
++
++    if-eqz v1, :cond_unica_applock_skip
++
++    iget-object v7, v3, Lcom/android/server/wm/ActivityStarter;->mSupervisor:Lcom/android/server/wm/ActivityTaskSupervisor;
++
++    invoke-static {v7, v2, v1, v12}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->resolveConfirmActivityInfo(Lcom/android/server/wm/ActivityTaskSupervisor;Landroid/content/Intent;Landroid/content/pm/ResolveInfo;I)Landroid/content/pm/ActivityInfo;
++
++    move-result-object v7
++
++    if-eqz v7, :cond_unica_applock_restore_v7
++
++    move-object v5, v2
++
++    move-object v4, v7
++
++    move-object v13, v1
++
++    :cond_unica_applock_restore_v7
++    const/4 v7, 0x0
++
++    :cond_unica_applock_skip
+     if-eqz v13, :cond_caa
+ 
+     iget-object v2, v13, Landroid/content/pm/ResolveInfo;->auxiliaryInfo:Landroid/content/pm/AuxiliaryResolveInfo;
+diff --git a/smali_classes2/com/android/server/wm/ActivityTaskManagerService.smali b/smali_classes2/com/android/server/wm/ActivityTaskManagerService.smali
+index 49bca97..393d60e 100644
+--- a/smali_classes2/com/android/server/wm/ActivityTaskManagerService.smali
++++ b/smali_classes2/com/android/server/wm/ActivityTaskManagerService.smali
+@@ -26414,6 +26414,19 @@
+     move-result-wide v1
+ 
+     :try_start_1b
++    invoke-static {p0, p1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->interceptRecentsLaunch(Lcom/android/server/wm/ActivityTaskManagerService;I)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_unica_recents_ok
++
++    invoke-static {v1, v2}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    const/4 p0, 0x0
++
++    return p0
++
++    :cond_unica_recents_ok
+     iget-object v3, p0, Lcom/android/server/wm/ActivityTaskManagerService;->mTaskSupervisor:Lcom/android/server/wm/ActivityTaskSupervisor;
+ 
+     const/4 v8, 0x0
+diff --git a/smali_classes2/io/mesalabs/unica/applock/UnicaAppLockManager.smali b/smali_classes2/io/mesalabs/unica/applock/UnicaAppLockManager.smali
+new file mode 100644
+index 0000000..0c33b87
+--- /dev/null
++++ b/smali_classes2/io/mesalabs/unica/applock/UnicaAppLockManager.smali
+@@ -0,0 +1,1000 @@
++.class public Lio/mesalabs/unica/applock/UnicaAppLockManager;
++.super Ljava/lang/Object;
++.source "UnicaAppLockManager.java"
++
++
++# static fields
++.field private static final CONFIRM_ACTIVITY:Ljava/lang/String; = "io.mesalabs.unica.settings.applock.AppLockConfirmActivity"
++
++.field private static final EXTRA_PACKAGE_NAME:Ljava/lang/String; = "unica_applock_pkg"
++
++.field private static final EXTRA_TARGET_INTENT:Ljava/lang/String; = "unica_applock_intent"
++
++.field private static final EXTRA_TASK_ID:Ljava/lang/String; = "unica_applock_task_id"
++
++.field private static final KEY_ENABLED:Ljava/lang/String; = "unica_applock_enabled"
++
++.field private static final KEY_HIDE_RECENTS:Ljava/lang/String; = "unica_applock_hide_recents"
++
++.field private static final KEY_PACKAGES:Ljava/lang/String; = "unica_applock_packages"
++
++.field private static final KEY_UNLOCKED:Ljava/lang/String; = "unica_applock_unlocked"
++
++.field private static final PROTECTED_PACKAGES:Ljava/util/Set;
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "Ljava/util/Set<",
++            "Ljava/lang/String;",
++            ">;"
++        }
++    .end annotation
++.end field
++
++.field private static final SETTINGS_PKG:Ljava/lang/String; = "com.android.settings"
++
++.field private static final TAG:Ljava/lang/String; = "UnicaAppLock"
++
++.field private static volatile sBootCleared:Z
++
++
++# direct methods
++.method static constructor <clinit>()V
++    .registers 16
++
++    .line 38
++    const/4 v0, 0x0
++
++    sput-boolean v0, Lio/mesalabs/unica/applock/UnicaAppLockManager;->sBootCleared:Z
++
++    .line 40
++    new-instance v0, Ljava/util/HashSet;
++
++    const-string v14, "com.samsung.android.honeyboard"
++
++    const-string v15, "com.google.android.inputmethod.latin"
++
++    const-string v1, "android"
++
++    const-string v2, "com.android.settings"
++
++    const-string v3, "com.android.systemui"
++
++    const-string v4, "com.sec.android.app.launcher"
++
++    const-string v5, "com.samsung.android.biometrics.app.setting"
++
++    const-string v6, "com.android.phone"
++
++    const-string v7, "com.samsung.android.dialer"
++
++    const-string v8, "com.samsung.android.incallui"
++
++    const-string v9, "com.android.providers.settings"
++
++    const-string v10, "com.google.android.permissioncontroller"
++
++    const-string v11, "com.android.permissioncontroller"
++
++    const-string v12, "com.android.packageinstaller"
++
++    const-string v13, "com.samsung.android.packageinstaller"
++
++    filled-new-array/range {v1 .. v15}, [Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-static {v1}, Ljava/util/Arrays;->asList([Ljava/lang/Object;)Ljava/util/List;
++
++    move-result-object v1
++
++    invoke-direct {v0, v1}, Ljava/util/HashSet;-><init>(Ljava/util/Collection;)V
++
++    sput-object v0, Lio/mesalabs/unica/applock/UnicaAppLockManager;->PROTECTED_PACKAGES:Ljava/util/Set;
++
++    return-void
++.end method
++
++.method public constructor <init>()V
++    .registers 1
++
++    .line 25
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++.method public static buildConfirmIntent(Ljava/lang/String;Landroid/content/Intent;)Landroid/content/Intent;
++    .registers 3
++
++    .line 168
++    const/4 v0, 0x0
++
++    invoke-static {p0, p1, v0}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->buildConfirmIntent(Ljava/lang/String;Landroid/content/Intent;I)Landroid/content/Intent;
++
++    move-result-object p0
++
++    return-object p0
++.end method
++
++.method public static buildConfirmIntent(Ljava/lang/String;Landroid/content/Intent;I)Landroid/content/Intent;
++    .registers 7
++
++    .line 198
++    new-instance v0, Landroid/content/Intent;
++
++    invoke-direct {v0}, Landroid/content/Intent;-><init>()V
++
++    .line 199
++    new-instance v1, Landroid/content/ComponentName;
++
++    const-string v2, "com.android.settings"
++
++    const-string v3, "io.mesalabs.unica.settings.applock.AppLockConfirmActivity"
++
++    invoke-direct {v1, v2, v3}, Landroid/content/ComponentName;-><init>(Ljava/lang/String;Ljava/lang/String;)V
++
++    invoke-virtual {v0, v1}, Landroid/content/Intent;->setComponent(Landroid/content/ComponentName;)Landroid/content/Intent;
++
++    .line 200
++    const-string v1, "unica_applock_pkg"
++
++    invoke-virtual {v0, v1, p0}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
++
++    .line 201
++    if-eqz p1, :cond_22
++
++    .line 202
++    new-instance p0, Landroid/content/Intent;
++
++    invoke-direct {p0, p1}, Landroid/content/Intent;-><init>(Landroid/content/Intent;)V
++
++    const-string p1, "unica_applock_intent"
++
++    invoke-virtual {v0, p1, p0}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;
++
++    .line 204
++    :cond_22
++    if-lez p2, :cond_29
++
++    .line 205
++    const-string p0, "unica_applock_task_id"
++
++    invoke-virtual {v0, p0, p2}, Landroid/content/Intent;->putExtra(Ljava/lang/String;I)Landroid/content/Intent;
++
++    .line 207
++    :cond_29
++    const/high16 p0, 0x10800000
++
++    invoke-virtual {v0, p0}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
++
++    .line 208
++    return-object v0
++.end method
++
++.method private static ensureBootCleared(Landroid/content/ContentResolver;)V
++    .registers 4
++
++    .line 70
++    sget-boolean v0, Lio/mesalabs/unica/applock/UnicaAppLockManager;->sBootCleared:Z
++
++    if-nez v0, :cond_1c
++
++    .line 71
++    const-class v0, Lio/mesalabs/unica/applock/UnicaAppLockManager;
++
++    monitor-enter v0
++
++    .line 72
++    :try_start_7
++    sget-boolean v1, Lio/mesalabs/unica/applock/UnicaAppLockManager;->sBootCleared:Z
++    :try_end_9
++    .catchall {:try_start_7 .. :try_end_9} :catchall_19
++
++    if-nez v1, :cond_17
++
++    .line 74
++    :try_start_b
++    const-string v1, "unica_applock_unlocked"
++
++    const-string v2, ""
++
++    invoke-static {p0, v1, v2}, Landroid/provider/Settings$Secure;->putString(Landroid/content/ContentResolver;Ljava/lang/String;Ljava/lang/String;)Z
++
++    .line 75
++    const/4 p0, 0x1
++
++    sput-boolean p0, Lio/mesalabs/unica/applock/UnicaAppLockManager;->sBootCleared:Z
++    :try_end_15
++    .catchall {:try_start_b .. :try_end_15} :catchall_16
++
++    .line 77
++    goto :goto_17
++
++    .line 76
++    :catchall_16
++    move-exception p0
++
++    .line 79
++    :cond_17
++    :goto_17
++    :try_start_17
++    monitor-exit v0
++
++    goto :goto_1c
++
++    :catchall_19
++    move-exception p0
++
++    monitor-exit v0
++    :try_end_1b
++    .catchall {:try_start_17 .. :try_end_1b} :catchall_19
++
++    throw p0
++
++    .line 81
++    :cond_1c
++    :goto_1c
++    return-void
++.end method
++
++.method public static interceptRecentsLaunch(Lcom/android/server/wm/ActivityTaskManagerService;I)Z
++    .registers 6
++
++    .line 212
++    const/4 v0, 0x0
++
++    if-eqz p0, :cond_5e
++
++    iget-object v1, p0, Lcom/android/server/wm/ActivityTaskManagerService;->mContext:Landroid/content/Context;
++
++    if-eqz v1, :cond_5e
++
++    iget-object v1, p0, Lcom/android/server/wm/ActivityTaskManagerService;->mRootWindowContainer:Lcom/android/server/wm/RootWindowContainer;
++
++    if-nez v1, :cond_c
++
++    goto :goto_5e
++
++    .line 216
++    :cond_c
++    :try_start_c
++    iget-object v1, p0, Lcom/android/server/wm/ActivityTaskManagerService;->mRootWindowContainer:Lcom/android/server/wm/RootWindowContainer;
++
++    invoke-virtual {v1, p1}, Lcom/android/server/wm/RootWindowContainer;->anyTaskForId(I)Lcom/android/server/wm/Task;
++
++    move-result-object v1
++
++    .line 217
++    if-nez v1, :cond_15
++
++    .line 218
++    return v0
++
++    .line 220
++    :cond_15
++    invoke-virtual {v1}, Lcom/android/server/wm/Task;->getBaseIntent()Landroid/content/Intent;
++
++    move-result-object v1
++
++    .line 221
++    if-eqz v1, :cond_54
++
++    invoke-virtual {v1}, Landroid/content/Intent;->getComponent()Landroid/content/ComponentName;
++
++    move-result-object v2
++
++    if-nez v2, :cond_22
++
++    goto :goto_54
++
++    .line 224
++    :cond_22
++    invoke-virtual {v1}, Landroid/content/Intent;->getComponent()Landroid/content/ComponentName;
++
++    move-result-object v1
++
++    invoke-virtual {v1}, Landroid/content/ComponentName;->getPackageName()Ljava/lang/String;
++
++    move-result-object v1
++
++    .line 225
++    iget-object v2, p0, Lcom/android/server/wm/ActivityTaskManagerService;->mContext:Landroid/content/Context;
++
++    invoke-static {v2, v1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->isPackageLocked(Landroid/content/Context;Ljava/lang/String;)Z
++
++    move-result v2
++
++    if-nez v2, :cond_33
++
++    .line 226
++    return v0
++
++    .line 228
++    :cond_33
++    const/4 v2, 0x0
++
++    invoke-static {v1, v2, p1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->buildConfirmIntent(Ljava/lang/String;Landroid/content/Intent;I)Landroid/content/Intent;
++
++    move-result-object p1
++
++    .line 229
++    invoke-static {}, Landroid/os/Binder;->clearCallingIdentity()J
++
++    move-result-wide v1
++    :try_end_3c
++    .catchall {:try_start_c .. :try_end_3c} :catchall_55
++
++    .line 231
++    :try_start_3c
++    invoke-static {}, Landroid/app/ActivityOptions;->makeBasic()Landroid/app/ActivityOptions;
++
++    move-result-object v3
++
++    invoke-virtual {v3}, Landroid/app/ActivityOptions;->toBundle()Landroid/os/Bundle;
++
++    move-result-object v3
++
++    .line 232
++    iget-object p0, p0, Lcom/android/server/wm/ActivityTaskManagerService;->mContext:Landroid/content/Context;
++
++    invoke-virtual {p0, p1, v3}, Landroid/content/Context;->startActivity(Landroid/content/Intent;Landroid/os/Bundle;)V
++    :try_end_49
++    .catchall {:try_start_3c .. :try_end_49} :catchall_4f
++
++    .line 233
++    nop
++
++    .line 235
++    :try_start_4a
++    invoke-static {v1, v2}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 233
++    const/4 p0, 0x1
++
++    return p0
++
++    .line 235
++    :catchall_4f
++    move-exception p0
++
++    invoke-static {v1, v2}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 236
++    throw p0
++    :try_end_54
++    .catchall {:try_start_4a .. :try_end_54} :catchall_55
++
++    .line 222
++    :cond_54
++    :goto_54
++    return v0
++
++    .line 237
++    :catchall_55
++    move-exception p0
++
++    .line 238
++    const-string p1, "UnicaAppLock"
++
++    const-string v1, "interceptRecentsLaunch error"
++
++    invoke-static {p1, v1, p0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    .line 239
++    return v0
++
++    .line 213
++    :cond_5e
++    :goto_5e
++    return v0
++.end method
++
++.method public static isPackageLocked(Landroid/content/Context;Ljava/lang/String;)Z
++    .registers 11
++
++    .line 84
++    const-string v0, ","
++
++    const/4 v1, 0x0
++
++    if-eqz p0, :cond_b6
++
++    invoke-static {p1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->isProtectedPackage(Ljava/lang/String;)Z
++
++    move-result v2
++
++    if-eqz v2, :cond_d
++
++    goto/16 :goto_b6
++
++    .line 87
++    :cond_d
++    invoke-static {}, Landroid/os/Binder;->clearCallingIdentity()J
++
++    move-result-wide v2
++
++    .line 89
++    :try_start_11
++    invoke-virtual {p0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
++
++    move-result-object v4
++    :try_end_15
++    .catchall {:try_start_11 .. :try_end_15} :catchall_a4
++
++    .line 90
++    if-nez v4, :cond_1c
++
++    .line 91
++    nop
++
++    .line 132
++    invoke-static {v2, v3}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 91
++    return v1
++
++    .line 93
++    :cond_1c
++    :try_start_1c
++    invoke-static {v4}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->ensureBootCleared(Landroid/content/ContentResolver;)V
++
++    .line 95
++    const-string v5, "unica_applock_enabled"
++
++    invoke-static {v4, v5, v1}, Landroid/provider/Settings$Secure;->getInt(Landroid/content/ContentResolver;Ljava/lang/String;I)I
++
++    move-result v5
++    :try_end_25
++    .catchall {:try_start_1c .. :try_end_25} :catchall_a4
++
++    const/4 v6, 0x1
++
++    if-eq v5, v6, :cond_2d
++
++    .line 96
++    nop
++
++    .line 132
++    invoke-static {v2, v3}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 96
++    return v1
++
++    .line 99
++    :cond_2d
++    :try_start_2d
++    const-class v5, Landroid/app/KeyguardManager;
++
++    invoke-virtual {p0, v5}, Landroid/content/Context;->getSystemService(Ljava/lang/Class;)Ljava/lang/Object;
++
++    move-result-object p0
++
++    check-cast p0, Landroid/app/KeyguardManager;
++
++    .line 100
++    if-eqz p0, :cond_9f
++
++    invoke-virtual {p0}, Landroid/app/KeyguardManager;->isDeviceSecure()Z
++
++    move-result p0
++
++    if-nez p0, :cond_3e
++
++    goto :goto_9f
++
++    .line 104
++    :cond_3e
++    const-string p0, "unica_applock_packages"
++
++    invoke-static {v4, p0}, Landroid/provider/Settings$Secure;->getString(Landroid/content/ContentResolver;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object p0
++
++    .line 105
++    invoke-static {p0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
++
++    move-result v5
++    :try_end_48
++    .catchall {:try_start_2d .. :try_end_48} :catchall_a4
++
++    if-eqz v5, :cond_4f
++
++    .line 106
++    nop
++
++    .line 132
++    invoke-static {v2, v3}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 106
++    return v1
++
++    .line 108
++    :cond_4f
++    nop
++
++    .line 109
++    :try_start_50
++    invoke-virtual {p0, v0}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
++
++    move-result-object p0
++
++    array-length v5, p0
++
++    move v7, v1
++
++    :goto_56
++    if-ge v7, v5, :cond_6a
++
++    aget-object v8, p0, v7
++
++    .line 110
++    invoke-virtual {v8}, Ljava/lang/String;->trim()Ljava/lang/String;
++
++    move-result-object v8
++
++    invoke-virtual {p1, v8}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v8
++    :try_end_62
++    .catchall {:try_start_50 .. :try_end_62} :catchall_a4
++
++    if-eqz v8, :cond_67
++
++    .line 111
++    nop
++
++    .line 112
++    move p0, v6
++
++    goto :goto_6b
++
++    .line 109
++    :cond_67
++    add-int/lit8 v7, v7, 0x1
++
++    goto :goto_56
++
++    :cond_6a
++    move p0, v1
++
++    .line 115
++    :goto_6b
++    if-nez p0, :cond_72
++
++    .line 116
++    nop
++
++    .line 132
++    invoke-static {v2, v3}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 116
++    return v1
++
++    .line 119
++    :cond_72
++    :try_start_72
++    const-string p0, "unica_applock_unlocked"
++
++    invoke-static {v4, p0}, Landroid/provider/Settings$Secure;->getString(Landroid/content/ContentResolver;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object p0
++
++    .line 120
++    invoke-static {p0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
++
++    move-result v4
++
++    if-nez v4, :cond_9a
++
++    .line 121
++    invoke-virtual {p0, v0}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
++
++    move-result-object p0
++
++    array-length v0, p0
++
++    move v4, v1
++
++    :goto_84
++    if-ge v4, v0, :cond_9a
++
++    aget-object v5, p0, v4
++
++    .line 122
++    invoke-virtual {v5}, Ljava/lang/String;->trim()Ljava/lang/String;
++
++    move-result-object v5
++
++    invoke-virtual {p1, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v5
++    :try_end_90
++    .catchall {:try_start_72 .. :try_end_90} :catchall_a4
++
++    if-eqz v5, :cond_97
++
++    .line 123
++    nop
++
++    .line 132
++    invoke-static {v2, v3}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 123
++    return v1
++
++    .line 121
++    :cond_97
++    add-int/lit8 v4, v4, 0x1
++
++    goto :goto_84
++
++    .line 127
++    :cond_9a
++    nop
++
++    .line 132
++    invoke-static {v2, v3}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 127
++    return v6
++
++    .line 101
++    :cond_9f
++    :goto_9f
++    nop
++
++    .line 132
++    invoke-static {v2, v3}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 101
++    return v1
++
++    .line 128
++    :catchall_a4
++    move-exception p0
++
++    .line 129
++    :try_start_a5
++    const-string p1, "UnicaAppLock"
++
++    const-string v0, "isPackageLocked error"
++
++    invoke-static {p1, v0, p0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++    :try_end_ac
++    .catchall {:try_start_a5 .. :try_end_ac} :catchall_b1
++
++    .line 130
++    nop
++
++    .line 132
++    invoke-static {v2, v3}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 130
++    return v1
++
++    .line 132
++    :catchall_b1
++    move-exception p0
++
++    invoke-static {v2, v3}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 133
++    throw p0
++
++    .line 85
++    :cond_b6
++    :goto_b6
++    return v1
++.end method
++
++.method private static isProtectedPackage(Ljava/lang/String;)Z
++    .registers 3
++
++    .line 59
++    const/4 v0, 0x1
++
++    if-eqz p0, :cond_28
++
++    invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z
++
++    move-result v1
++
++    if-eqz v1, :cond_a
++
++    goto :goto_28
++
++    .line 62
++    :cond_a
++    sget-object v1, Lio/mesalabs/unica/applock/UnicaAppLockManager;->PROTECTED_PACKAGES:Ljava/util/Set;
++
++    invoke-interface {v1, p0}, Ljava/util/Set;->contains(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_13
++
++    .line 63
++    return v0
++
++    .line 65
++    :cond_13
++    const-string v1, "com.android.systemui"
++
++    invoke-virtual {p0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
++
++    move-result v1
++
++    if-nez v1, :cond_26
++
++    .line 66
++    const-string v1, "com.samsung.android.biometrics"
++
++    invoke-virtual {p0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_24
++
++    goto :goto_26
++
++    :cond_24
++    const/4 v0, 0x0
++
++    goto :goto_27
++
++    :cond_26
++    :goto_26
++    nop
++
++    .line 65
++    :goto_27
++    return v0
++
++    .line 60
++    :cond_28
++    :goto_28
++    return v0
++.end method
++
++.method public static onScreenOff(Landroid/content/Context;)V
++    .registers 5
++
++    .line 151
++    if-nez p0, :cond_3
++
++    .line 152
++    return-void
++
++    .line 154
++    :cond_3
++    invoke-static {}, Landroid/os/Binder;->clearCallingIdentity()J
++
++    move-result-wide v0
++
++    .line 156
++    :try_start_7
++    invoke-virtual {p0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
++
++    move-result-object p0
++
++    .line 157
++    if-eqz p0, :cond_14
++
++    .line 158
++    const-string v2, "unica_applock_unlocked"
++
++    const-string v3, ""
++
++    invoke-static {p0, v2, v3}, Landroid/provider/Settings$Secure;->putString(Landroid/content/ContentResolver;Ljava/lang/String;Ljava/lang/String;)Z
++    :try_end_14
++    .catchall {:try_start_7 .. :try_end_14} :catchall_18
++
++    .line 163
++    :cond_14
++    :goto_14
++    invoke-static {v0, v1}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 164
++    goto :goto_21
++
++    .line 160
++    :catchall_18
++    move-exception p0
++
++    .line 161
++    :try_start_19
++    const-string v2, "UnicaAppLock"
++
++    const-string v3, "onScreenOff error"
++
++    invoke-static {v2, v3, p0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++    :try_end_20
++    .catchall {:try_start_19 .. :try_end_20} :catchall_22
++
++    goto :goto_14
++
++    .line 165
++    :goto_21
++    return-void
++
++    .line 163
++    :catchall_22
++    move-exception p0
++
++    invoke-static {v0, v1}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 164
++    throw p0
++.end method
++
++.method public static resolveConfirmActivityInfo(Lcom/android/server/wm/ActivityTaskSupervisor;Landroid/content/Intent;Landroid/content/pm/ResolveInfo;I)Landroid/content/pm/ActivityInfo;
++    .registers 5
++
++    .line 186
++    const/4 v0, 0x0
++
++    if-eqz p0, :cond_16
++
++    if-eqz p1, :cond_16
++
++    if-nez p2, :cond_8
++
++    goto :goto_16
++
++    .line 190
++    :cond_8
++    :try_start_8
++    invoke-virtual {p0, p1, p2, p3, v0}, Lcom/android/server/wm/ActivityTaskSupervisor;->resolveActivity(Landroid/content/Intent;Landroid/content/pm/ResolveInfo;ILandroid/app/ProfilerInfo;)Landroid/content/pm/ActivityInfo;
++
++    move-result-object p0
++    :try_end_c
++    .catchall {:try_start_8 .. :try_end_c} :catchall_d
++
++    return-object p0
++
++    .line 191
++    :catchall_d
++    move-exception p0
++
++    .line 192
++    const-string p1, "UnicaAppLock"
++
++    const-string p2, "resolveConfirmActivityInfo error"
++
++    invoke-static {p1, p2, p0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    .line 193
++    return-object v0
++
++    .line 187
++    :cond_16
++    :goto_16
++    return-object v0
++.end method
++
++.method public static resolveConfirmIntent(Lcom/android/server/wm/ActivityTaskSupervisor;Landroid/content/Intent;I)Landroid/content/pm/ResolveInfo;
++    .registers 12
++
++    .line 173
++    const/4 v1, 0x0
++
++    if-eqz p0, :cond_1d
++
++    if-nez p1, :cond_6
++
++    goto :goto_1d
++
++    .line 177
++    :cond_6
++    const/16 v7, 0x3e8
++
++    const/4 v8, 0x0
++
++    const/4 v4, 0x0
++
++    const/4 v6, 0x0
++
++    move-object v2, p0
++
++    move-object v3, p1
++
++    move v5, p2
++
++    :try_start_e
++    invoke-virtual/range {v2 .. v8}, Lcom/android/server/wm/ActivityTaskSupervisor;->resolveIntent(Landroid/content/Intent;Ljava/lang/String;IIII)Landroid/content/pm/ResolveInfo;
++
++    move-result-object p0
++    :try_end_12
++    .catchall {:try_start_e .. :try_end_12} :catchall_13
++
++    return-object p0
++
++    .line 178
++    :catchall_13
++    move-exception v0
++
++    move-object p0, v0
++
++    .line 179
++    const-string p1, "UnicaAppLock"
++
++    const-string p2, "resolveConfirmIntent error"
++
++    invoke-static {p1, p2, p0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    .line 180
++    return-object v1
++
++    .line 174
++    :cond_1d
++    :goto_1d
++    return-object v1
++.end method
++
++.method public static shouldHideSnapshot(Landroid/content/Context;Ljava/lang/String;)Z
++    .registers 6
++
++    .line 137
++    const/4 v0, 0x0
++
++    if-eqz p0, :cond_26
++
++    invoke-static {p0, p1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->isPackageLocked(Landroid/content/Context;Ljava/lang/String;)Z
++
++    move-result p1
++
++    if-nez p1, :cond_a
++
++    goto :goto_26
++
++    .line 140
++    :cond_a
++    invoke-static {}, Landroid/os/Binder;->clearCallingIdentity()J
++
++    move-result-wide v1
++
++    .line 142
++    :try_start_e
++    invoke-virtual {p0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
++
++    move-result-object p0
++
++    const-string p1, "unica_applock_hide_recents"
++
++    const/4 v3, 0x1
++
++    invoke-static {p0, p1, v3}, Landroid/provider/Settings$Secure;->getInt(Landroid/content/ContentResolver;Ljava/lang/String;I)I
++
++    move-result p0
++    :try_end_19
++    .catchall {:try_start_e .. :try_end_19} :catchall_20
++
++    if-ne p0, v3, :cond_1c
++
++    move v0, v3
++
++    .line 146
++    :cond_1c
++    invoke-static {v1, v2}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 142
++    return v0
++
++    .line 143
++    :catchall_20
++    move-exception p0
++
++    .line 144
++    nop
++
++    .line 146
++    invoke-static {v1, v2}, Landroid/os/Binder;->restoreCallingIdentity(J)V
++
++    .line 144
++    return v0
++
++    .line 138
++    :cond_26
++    :goto_26
++    return v0
++.end method

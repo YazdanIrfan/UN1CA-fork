@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/unica_applock_title" settings:hierarchicalParentFragment="io.mesalabs.unica.settings.UnicaSettingsFragment" settings:keywords="@string/keywords_unica_applock" settings:topLevelPreferenceKey="top_level_unica"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:settings="http://schemas.android.com/apk/res-auto">
+    <SecSwitchPreference android:title="@string/unica_applock_enable_title" android:key="unica_applock_enabled" android:summary="@string/unica_applock_enable_summary" settings:controller="io.mesalabs.unica.settings.applock.AppLockEnablePreferenceController" />
+    <com.samsung.android.settings.widget.SecInsetCategoryPreference />
+    <SecPreference android:title="@string/unica_applock_apps_title" android:key="unica_applock_apps" android:summary="@string/summary_placeholder" android:fragment="io.mesalabs.unica.settings.applock.AppLockAppsFragment" settings:controller="io.mesalabs.unica.settings.applock.AppLockAppsPreferenceController" />
+    <SecSwitchPreference android:title="@string/unica_applock_hide_recents_title" android:key="unica_applock_hide_recents" android:summary="@string/unica_applock_hide_recents_summary" settings:controller="io.mesalabs.unica.settings.applock.AppLockHideRecentsPreferenceController" />
+</PreferenceScreen>

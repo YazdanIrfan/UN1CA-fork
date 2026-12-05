@@ -204,6 +204,11 @@
 .method protected onCreate(Landroid/os/Bundle;)V
     .registers 9
 
+    .line 29
+    const/4 v0, 0x1
+
+    invoke-virtual {p0, v0}, Lio/mesalabs/unica/settings/applock/AppLockConfirmActivity;->requestWindowFeature(I)Z
+
     .line 30
     invoke-super {p0, p1}, Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V
 

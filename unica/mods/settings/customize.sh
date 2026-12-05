@@ -175,22 +175,30 @@ if [[ "$(GET_PROP "ro.hwui.use_vulkan")" != "true" ]]; then
     SET_PROP "system" "persist.sys.unica.vulkan" "false"
 fi
 
-# Patch ActivityStarter.smali for UN1CA App Lock (invariant across firmware builds)
+# Patch services.jar for UN1CA App Lock (invariant across firmware builds)
 DECODE_APK "system" "system/framework/services.jar"
 python3 - <<'PY' || exit 1
 import os, re, sys
 
-as_path = os.path.join(os.environ["APKTOOL_DIR"], "system/framework/services.jar/smali_classes2/com/android/server/wm/ActivityStarter.smali")
+services_dir = os.path.join(os.environ["APKTOOL_DIR"], "system/framework/services.jar")
+
+def find_smali(rel_suffix):
+    for root in ("smali", "smali_classes2", "smali_classes3"):
+        p = os.path.join(services_dir, root, rel_suffix)
+        if os.path.isfile(p):
+            return p
+    sys.exit(f"Error: {rel_suffix} not found in services.jar")
+
+# 1. ActivityStarter.smali
+as_path = find_smali("com/android/server/wm/ActivityStarter.smali")
 with open(as_path, "r", encoding="utf-8") as f:
     content = f.read()
 
-if "UnicaAppLockManager" in content:
-    sys.exit(0)
-
-pattern = re.compile(
-    r'([ \t]*if-eqz v13, :cond_[A-Za-z0-9_]+\s*\n\s*iget-object v2, v13, Landroid/content/pm/ResolveInfo;->auxiliaryInfo:Landroid/content/pm/AuxiliaryResolveInfo;)'
-)
-hook = """    if-eqz v4, :cond_unica_applock_skip
+if "UnicaAppLockManager" not in content:
+    pattern = re.compile(
+        r'([ \t]*if-eqz v13, :cond_[A-Za-z0-9_]+\s*\n\s*iget-object v2, v13, Landroid/content/pm/ResolveInfo;->auxiliaryInfo:Landroid/content/pm/AuxiliaryResolveInfo;)'
+    )
+    hook = """    if-eqz v4, :cond_unica_applock_skip
 
     iget-object v1, v4, Landroid/content/pm/ActivityInfo;->packageName:Ljava/lang/String;
 
@@ -216,32 +224,114 @@ hook = """    if-eqz v4, :cond_unica_applock_skip
 
     if-eqz v1, :cond_unica_applock_skip
 
-    iget-object v7, v3, Lcom/android/server/wm/ActivityStarter;->mSupervisor:Lcom/android/server/wm/ActivityTaskSupervisor;
+    iget-object v0, v3, Lcom/android/server/wm/ActivityStarter;->mSupervisor:Lcom/android/server/wm/ActivityTaskSupervisor;
 
-    invoke-static {v7, v2, v1, v12}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->resolveConfirmActivityInfo(Lcom/android/server/wm/ActivityTaskSupervisor;Landroid/content/Intent;Landroid/content/pm/ResolveInfo;I)Landroid/content/pm/ActivityInfo;
+    invoke-static {v0, v2, v1, v12}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->resolveConfirmActivityInfo(Lcom/android/server/wm/ActivityTaskSupervisor;Landroid/content/Intent;Landroid/content/pm/ResolveInfo;I)Landroid/content/pm/ActivityInfo;
 
-    move-result-object v7
+    move-result-object v0
 
-    if-eqz v7, :cond_unica_applock_restore_v7
+    if-eqz v0, :cond_unica_applock_skip
 
     move-object v5, v2
 
-    move-object v4, v7
+    move-object v4, v0
 
     move-object v13, v1
 
-    :cond_unica_applock_restore_v7
-    const/4 v7, 0x0
-
     :cond_unica_applock_skip
 """
-new_content, count = pattern.subn(lambda m: hook + m.group(1), content, count=1)
-if count != 1:
-    sys.exit(f"Error: Expected 1 auxiliaryInfo match in ActivityStarter.smali, got {count}")
+    content, count = pattern.subn(lambda m: hook + m.group(1), content, count=1)
+    if count != 1:
+        sys.exit(f"Error: Expected 1 auxiliaryInfo match in ActivityStarter.smali, got {count}")
+    with open(as_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(content)
+    print("Patched ActivityStarter.smali for UN1CA App Lock")
 
-with open(as_path, "w", encoding="utf-8", newline="\n") as f:
-    f.write(new_content)
-print("Patched ActivityStarter.smali for UN1CA App Lock")
+# 2. PhoneWindowManager.smali (clear unlocked cache on screen off)
+pwm_path = find_smali("com/android/server/policy/PhoneWindowManager.smali")
+with open(pwm_path, "r", encoding="utf-8") as f:
+    content = f.read()
+
+if "UnicaAppLockManager" not in content:
+    pattern = re.compile(
+        r'(iput-object p2, p1, Lcom/android/server/policy/DisplayFoldDurationLogger;->mLastChanged:Ljava/lang/Long;\s*\n\s*:cond_[A-Za-z0-9_]+\s*\n)([ \t]*sget-boolean p1, Lcom/samsung/android/rune/CoreRune;->FW_APPLOCK:Z)'
+    )
+    hook = """    iget-object p1, p0, Lcom/android/server/policy/PhoneWindowManager;->mContext:Landroid/content/Context;
+
+    invoke-static {p1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->onScreenOff(Landroid/content/Context;)V
+
+"""
+    content, count = pattern.subn(lambda m: m.group(1) + hook + m.group(2), content, count=1)
+    if count != 1:
+        sys.exit(f"Error: Expected 1 FW_APPLOCK match in PhoneWindowManager.smali, got {count}")
+    with open(pwm_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(content)
+    print("Patched PhoneWindowManager.smali for UN1CA App Lock")
+
+# 3. AbsAppSnapshotController.smali (hide locked app previews in Recents)
+snap_path = find_smali("com/android/server/wm/AbsAppSnapshotController.smali")
+with open(snap_path, "r", encoding="utf-8") as f:
+    content = f.read()
+
+if "UnicaAppLockManager" not in content:
+    pattern = re.compile(
+        r'([ \t]*invoke-virtual \{p0, p1\}, Lcom/android/server/wm/AbsAppSnapshotController;->getTopActivity\(Lcom/android/server/wm/WindowContainer;\)Lcom/android/server/wm/ActivityRecord;\s*\n\s*move-result-object p0\s*\n\s*if-eqz p0, :cond_[A-Za-z0-9_]+\s*\n)([ \t]*iget-boolean p1, p0, Lcom/android/server/wm/ActivityRecord;->mEnableRecentsScreenshot:Z)'
+    )
+    ctx_hook = """    iget-object v0, p0, Lcom/android/server/wm/AbsAppSnapshotController;->mService:Lcom/android/server/wm/WindowManagerService;
+
+    iget-object v0, v0, Lcom/android/server/wm/WindowManagerService;->mContext:Landroid/content/Context;
+
+"""
+    check_hook = """    iget-object p1, p0, Lcom/android/server/wm/ActivityRecord;->packageName:Ljava/lang/String;
+
+    invoke-static {v0, p1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->shouldHideSnapshot(Landroid/content/Context;Ljava/lang/String;)Z
+
+    move-result p1
+
+    if-eqz p1, :cond_unica_snap_ok
+
+    const/4 p0, 0x1
+
+    return p0
+
+    :cond_unica_snap_ok
+"""
+    content, count = pattern.subn(lambda m: ctx_hook + m.group(1) + check_hook + m.group(2), content, count=1)
+    if count != 1:
+        sys.exit(f"Error: Expected 1 mEnableRecentsScreenshot match in AbsAppSnapshotController.smali, got {count}")
+    with open(snap_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(content)
+    print("Patched AbsAppSnapshotController.smali for UN1CA App Lock")
+
+# 4. ActivityTaskManagerService.smali (intercept launches from Recents)
+atms_path = find_smali("com/android/server/wm/ActivityTaskManagerService.smali")
+with open(atms_path, "r", encoding="utf-8") as f:
+    content = f.read()
+
+if "UnicaAppLockManager" not in content:
+    pattern = re.compile(
+        r'(\.method public final startActivityFromRecents\(ILandroid/os/Bundle;\)I[\s\S]*?:try_start_[A-Za-z0-9_]+\s*\n)([ \t]*iget-object v3, p0, Lcom/android/server/wm/ActivityTaskManagerService;->mTaskSupervisor:Lcom/android/server/wm/ActivityTaskSupervisor;)'
+    )
+    hook = """    invoke-static {p0, p1}, Lio/mesalabs/unica/applock/UnicaAppLockManager;->interceptRecentsLaunch(Lcom/android/server/wm/ActivityTaskManagerService;I)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_unica_recents_ok
+
+    invoke-static {v1, v2}, Landroid/os/Binder;->restoreCallingIdentity(J)V
+
+    const/4 p0, 0x0
+
+    return p0
+
+    :cond_unica_recents_ok
+"""
+    content, count = pattern.subn(lambda m: m.group(1) + hook + m.group(2), content, count=1)
+    if count != 1:
+        sys.exit(f"Error: Expected 1 startActivityFromRecents match in ActivityTaskManagerService.smali, got {count}")
+    with open(atms_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(content)
+    print("Patched ActivityTaskManagerService.smali for UN1CA App Lock")
 PY
 
 unset PATCH_INST CONTENT SW_UTILS ONEUI_CONTROLLER MODEL_GETTER TOP_KEYS

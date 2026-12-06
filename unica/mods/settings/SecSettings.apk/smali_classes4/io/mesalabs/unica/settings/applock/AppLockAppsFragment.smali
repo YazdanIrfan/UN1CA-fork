@@ -461,7 +461,7 @@
 
     invoke-direct {v0, p0}, Lio/mesalabs/unica/settings/applock/AppLockAppsFragment$$ExternalSyntheticLambda0;-><init>(Lio/mesalabs/unica/settings/applock/AppLockAppsFragment;)V
 
-    invoke-static {v0}, Lcom/android/settingslib/utils/ThreadUtils;->postOnBackgroundThread(Ljava/lang/Runnable;)Ljava/lang/Object;
+    invoke-static {v0}, Lcom/android/settingslib/utils/ThreadUtils;->postOnBackgroundThread(Ljava/lang/Runnable;)Lcom/google/common/util/concurrent/ListenableFuture;
 
     .line 142
     return-void

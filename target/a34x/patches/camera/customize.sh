@@ -10,3 +10,7 @@ SMALI_PATCH "system" "system/priv-app/SamsungCamera/SamsungCamera.apk" \
     "E(Lj9/x;)I" \
     "iget-object p0, p0, Ln8/e0;->r:Ln8/w1;" \
     $'    sget-object v0, Lj9/x;->BACK_WIDE:Lj9/x;\n\n    if-ne p1, v0, :cond_orig\n\n    const/16 p0, 0x1f4\n\n    return p0\n\n    :cond_orig\n    iget-object p0, p0, Ln8/e0;->r:Ln8/w1;'
+
+SMALI_PATCH "system" "system/priv-app/SamsungCamera/SamsungCamera.apk" \
+    "smali_classes2/vc/k.smali" "return" \
+    "B()I" "500"

@@ -153,7 +153,7 @@ new file mode 100644
 index 00000000..dc87c586
 --- /dev/null
 +++ b/smali_classes6/io/mesalabs/unica/PlayIntegrityHooks.smali
-@@ -0,0 +1,1190 @@
+@@ -0,0 +1,1245 @@
 +.class public final Lio/mesalabs/unica/PlayIntegrityHooks;
 +.super Ljava/lang/Object;
 +.source "PlayIntegrityHooks.java"
@@ -387,6 +387,46 @@ index 00000000..dc87c586
 +    return p0
 +.end method
 +
++.method private static blacklist isDeviceProvisioned(Landroid/content/Context;)Z
++    .locals 3
++
++    const/4 v0, 0x1
++
++    if-nez p0, :cond_0
++
++    invoke-static {}, Landroid/app/ActivityThread;->currentApplication()Landroid/app/Application;
++
++    move-result-object p0
++
++    if-nez p0, :cond_0
++
++    return v0
++
++    :cond_0
++    :try_start_0
++    invoke-virtual {p0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
++
++    move-result-object v1
++
++    const-string v2, "device_provisioned"
++
++    invoke-static {v1, v2, v0}, Landroid/provider/Settings$Global;->getInt(Landroid/content/ContentResolver;Ljava/lang/String;I)I
++
++    move-result p0
++    :try_end_0
++    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
++
++    if-nez p0, :cond_1
++
++    const/4 p0, 0x0
++
++    return p0
++
++    :catch_0
++    :cond_1
++    return v0
++.end method
++
 +.method public static blacklist onEngineGetCertificateChain()V
 +    .locals 1
 +
@@ -412,6 +452,20 @@ index 00000000..dc87c586
 +    return-void
 +
 +    :cond_1
++    const/4 v0, 0x0
++
++    invoke-static {v0}, Lio/mesalabs/unica/PlayIntegrityHooks;->isDeviceProvisioned(Landroid/content/Context;)Z
++
++    move-result v0
++
++    if-eqz v0, :goto_0
++
++    invoke-static {}, Lio/mesalabs/unica/PlayIntegrityHooks;->isGmsAddAccountActivityOnTop()Z
++
++    move-result v0
++
++    if-nez v0, :goto_0
++
 +    invoke-static {}, Lio/mesalabs/unica/PlayIntegrityHooks;->isCallerSafetyNet()Z
 +
 +    move-result v0
@@ -603,6 +657,18 @@ index 00000000..dc87c586
 +    move-result p0
 +
 +    if-eqz p0, :cond_3
++
++    invoke-static {v2}, Lio/mesalabs/unica/PlayIntegrityHooks;->isDeviceProvisioned(Landroid/content/Context;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_3
++
++    invoke-static {}, Lio/mesalabs/unica/PlayIntegrityHooks;->isGmsAddAccountActivityOnTop()Z
++
++    move-result p0
++
++    if-nez p0, :cond_3
 +
 +    invoke-static {}, Lio/mesalabs/unica/PlayIntegrityHooks;->spoofBuildGms()V
 +
@@ -870,22 +936,11 @@ index 00000000..dc87c586
 +    # p0 is the app Context from Instrumentation.newApplication: ActivityThread.currentApplication() is still null there
 +    if-eqz p0, :cond_k4_prov
 +
-+    :try_start_k4
-+    invoke-virtual {p0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
++    invoke-static {p0}, Lio/mesalabs/unica/PlayIntegrityHooks;->isDeviceProvisioned(Landroid/content/Context;)Z
 +
-+    move-result-object v2
++    move-result v0
 +
-+    const-string v3, "device_provisioned"
-+
-+    const/4 v0, 0x1
-+
-+    invoke-static {v2, v3, v0}, Landroid/provider/Settings$Global;->getInt(Landroid/content/ContentResolver;Ljava/lang/String;I)I
-+
-+    move-result v2
-+    :try_end_k4
-+    .catch Ljava/lang/Exception; {:try_start_k4 .. :try_end_k4} :cond_k4_prov
-+
-+    if-nez v2, :cond_k4_prov
++    if-nez v0, :cond_k4_prov
 +
 +    const-string v3, "Skip spoofing build for GMS, because the device is not provisioned (setup)"
 +

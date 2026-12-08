@@ -130,7 +130,7 @@
 
     move-result-object v2
 
-    invoke-virtual {v1, v2}, Landroid/content/Intent;->setSourceBounds(Landroid/graphics/Rect;)Landroid/content/Intent;
+    invoke-virtual {v1, v2}, Landroid/content/Intent;->setSourceBounds(Landroid/graphics/Rect;)V
 
     .line 128
     invoke-virtual {v0}, Landroid/content/Intent;->getCategories()Ljava/util/Set;

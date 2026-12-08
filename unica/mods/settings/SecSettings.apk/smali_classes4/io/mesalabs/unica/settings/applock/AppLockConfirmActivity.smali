@@ -45,7 +45,7 @@
 .end method
 
 .method private proceedAfterUnlock()V
-    .registers 4
+    .registers 5
 
     .line 116
     iget-object v0, p0, Lio/mesalabs/unica/settings/applock/AppLockConfirmActivity;->mPackageName:Ljava/lang/String;
@@ -78,36 +78,135 @@
     if-eqz v0, :cond_27
 
     .line 121
-    new-instance v0, Landroid/content/Intent;
+    new-instance v1, Landroid/content/Intent;
 
-    iget-object v1, p0, Lio/mesalabs/unica/settings/applock/AppLockConfirmActivity;->mTargetIntent:Landroid/content/Intent;
-
-    invoke-direct {v0, v1}, Landroid/content/Intent;-><init>(Landroid/content/Intent;)V
+    invoke-direct {v1}, Landroid/content/Intent;-><init>()V
 
     .line 122
-    const/high16 v1, 0x10000000
+    invoke-virtual {v0}, Landroid/content/Intent;->getAction()Ljava/lang/String;
 
-    invoke-virtual {v0, v1}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+    move-result-object v2
+
+    invoke-virtual {v1, v2}, Landroid/content/Intent;->setAction(Ljava/lang/String;)Landroid/content/Intent;
 
     .line 123
-    invoke-virtual {p0, v0}, Lio/mesalabs/unica/settings/applock/AppLockConfirmActivity;->startActivity(Landroid/content/Intent;)V
-    :try_end_27
-    .catchall {:try_start_5 .. :try_end_27} :catchall_28
+    invoke-virtual {v0}, Landroid/content/Intent;->getData()Landroid/net/Uri;
+
+    move-result-object v2
+
+    invoke-virtual {v0}, Landroid/content/Intent;->getType()Ljava/lang/String;
+
+    move-result-object v3
+
+    invoke-virtual {v1, v2, v3}, Landroid/content/Intent;->setDataAndType(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;
+
+    .line 124
+    invoke-virtual {v0}, Landroid/content/Intent;->getComponent()Landroid/content/ComponentName;
+
+    move-result-object v2
+
+    invoke-virtual {v1, v2}, Landroid/content/Intent;->setComponent(Landroid/content/ComponentName;)Landroid/content/Intent;
+
+    .line 125
+    invoke-virtual {v0}, Landroid/content/Intent;->getPackage()Ljava/lang/String;
+
+    move-result-object v2
+
+    invoke-virtual {v1, v2}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
 
     .line 126
+    invoke-virtual {v0}, Landroid/content/Intent;->getFlags()I
+
+    move-result v2
+
+    const/high16 v3, 0x10000000
+
+    or-int/2addr v2, v3
+
+    invoke-virtual {v1, v2}, Landroid/content/Intent;->setFlags(I)Landroid/content/Intent;
+
+    .line 127
+    invoke-virtual {v0}, Landroid/content/Intent;->getSourceBounds()Landroid/graphics/Rect;
+
+    move-result-object v2
+
+    invoke-virtual {v1, v2}, Landroid/content/Intent;->setSourceBounds(Landroid/graphics/Rect;)Landroid/content/Intent;
+
+    .line 128
+    invoke-virtual {v0}, Landroid/content/Intent;->getCategories()Ljava/util/Set;
+
+    move-result-object v2
+
+    if-eqz v2, :cond_skip_cats
+
+    invoke-interface {v2}, Ljava/util/Set;->iterator()Ljava/util/Iterator;
+
+    move-result-object v2
+
+    :goto_cat_loop
+    invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v3
+
+    if-eqz v3, :cond_skip_cats
+
+    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v3
+
+    check-cast v3, Ljava/lang/String;
+
+    invoke-virtual {v1, v3}, Landroid/content/Intent;->addCategory(Ljava/lang/String;)Landroid/content/Intent;
+
+    goto :goto_cat_loop
+
+    :cond_skip_cats
+    :try_end_5
+    .catchall {:try_start_5 .. :try_end_5} :catchall_28
+
+    :try_start_extras
+    invoke-virtual {v0}, Landroid/content/Intent;->getExtras()Landroid/os/Bundle;
+
+    move-result-object v2
+
+    if-eqz v2, :cond_skip_extras
+
+    invoke-virtual {v1, v2}, Landroid/content/Intent;->putExtras(Landroid/os/Bundle;)Landroid/content/Intent;
+    :try_end_extras
+    .catchall {:try_start_extras .. :try_end_extras} :catch_extras
+
+    goto :goto_skip_extras
+
+    :catch_extras
+    move-exception v2
+
+    :goto_skip_extras
+    :cond_skip_extras
+    :try_start_launch
+    invoke-virtual {p0, v1}, Lio/mesalabs/unica/settings/applock/AppLockConfirmActivity;->startActivity(Landroid/content/Intent;)V
+    :try_end_launch
+    .catchall {:try_start_launch .. :try_end_launch} :catchall_28
+
+    .line 129
     :cond_27
     :goto_27
     goto :goto_29
 
-    .line 125
+    .line 130
     :catchall_28
     move-exception v0
 
-    .line 127
+    const-string v1, "UnicaAppLock"
+
+    const-string v2, "proceedAfterUnlock error"
+
+    invoke-static {v1, v2, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+
+    .line 131
     :goto_29
     invoke-virtual {p0}, Lio/mesalabs/unica/settings/applock/AppLockConfirmActivity;->finish()V
 
-    .line 128
+    .line 132
     return-void
 .end method
 

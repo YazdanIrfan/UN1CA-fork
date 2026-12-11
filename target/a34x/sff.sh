@@ -24,6 +24,9 @@ SEC_FLOATING_FEATURE_LCD_CONFIG_HFR_MODE=2
 # Enable extra brightness feature
 SEC_FLOATING_FEATURE_LCD_SUPPORT_EXTRA_BRIGHTNESS=TRUE
 
+# Enable AOD to lockscreen clock transition
+SEC_FLOATING_FEATURE_FRAMEWORK_CONFIG_AOD_ITEM=aodversion=7,clocktransition
+
 # Enable speech recognition in Voice Recorder
 SEC_FLOATING_FEATURE_VOICERECORDER_CONFIG_DEF_MODE=normal,voicememo
 

@@ -18,18 +18,16 @@ on:
           - '-r'
   push:
     branches:
-      - 'a34x-baseline'
       - 'main'
-      - 'sixteen'
+      - 'a35x-base'
     paths-ignore:
       - 'README.md'
       - '.github/workflows/blobs.yml'
       - 'prebuilts/**'
   pull_request:
     branches:
-      - 'a34x-baseline'
       - 'main'
-      - 'sixteen'
+      - 'a35x-base'
     paths-ignore:
       - 'README.md'
       - '.github/workflows/blobs.yml'
@@ -41,7 +39,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build A34 5G ROM
+    name: Build A34 5G ROM (A35x Base)
     runs-on: ubuntu-24.04
 
     strategy:
@@ -253,14 +251,14 @@ jobs:
           echo "::notice title=Gofile ROM Download Link::$DOWNLOAD_PAGE"
 
           {
-            echo "## 📱 Galaxy A34 5G Clean Baseline Build"
+            echo "## 📱 Galaxy A34 5G Build (A35x Base)"
             echo ""
-            echo "✅ **Clean Baseline ROM Build completed and uploaded successfully!**"
+            echo "✅ **A35x-based ROM Build completed and uploaded successfully!**"
             echo ""
             echo "| Parameter | Value |"
             echo "| --- | --- |"
             echo "| **Device** | Samsung Galaxy A34 5G (\`a34x\`) |"
-            echo "| **Port Base** | Samsung Galaxy A34 5G (\`a34x\` Stock Native) |"
+            echo "| **Port Base** | Samsung Galaxy A35 5G (\`a35x\` / \`SM-A356B\`) |"
             echo "| **Filename** | \`$FILE_NAME\` |"
             echo "| **Size** | $FILE_SIZE |"
             echo "| **Download Link** | [**Download from Gofile**]($DOWNLOAD_PAGE) |"

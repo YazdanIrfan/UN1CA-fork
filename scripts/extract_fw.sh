@@ -115,10 +115,40 @@ EXTRACT_OS_PARTITIONS()
 
         LOG "- Generating fs_config/file_context for $(basename "$f")..."
 
-        EVAL "find \"$TMP_DIR\" | xargs -I \"{}\" -P \"$(nproc)\" stat -c \"%n %u %g %a capabilities=0x0\" \"{}\" > \"$FW_DIR/${MODEL}_${CSC}/fs_config-$PARTITION\"" || exit 1
-        EVAL "find \"$TMP_DIR\" | xargs -I \"{}\" -P \"$(nproc)\" sh -c 'echo \"\$1 \$(getfattr -n security.selinux --only-values -h --absolute-names \"\$1\")\"' \"sh\" \"{}\" > \"$FW_DIR/${MODEL}_${CSC}/file_context-$PARTITION\"" || exit 1
-        sort -o "$FW_DIR/${MODEL}_${CSC}/fs_config-$PARTITION" "$FW_DIR/${MODEL}_${CSC}/fs_config-$PARTITION"
-        sort -o "$FW_DIR/${MODEL}_${CSC}/file_context-$PARTITION" "$FW_DIR/${MODEL}_${CSC}/file_context-$PARTITION"
+        python3 - "$TMP_DIR" "$FW_DIR/${MODEL}_${CSC}/fs_config-$PARTITION" "$FW_DIR/${MODEL}_${CSC}/file_context-$PARTITION" << 'PYEOF' || exit 1
+import os
+import stat
+import sys
+
+root, fs_out, fc_out = sys.argv[1], sys.argv[2], sys.argv[3]
+fs_lines = []
+fc_lines = []
+
+def collect(path):
+    st = os.lstat(path)
+    mode = stat.S_IMODE(st.st_mode)
+    fs_lines.append(f"{path} {st.st_uid} {st.st_gid} {mode:o} capabilities=0x0\n")
+    try:
+        ctx = os.getxattr(path, b"security.selinux", follow_symlinks=False)
+        ctx_str = ctx.rstrip(b"\x00").decode("utf-8", errors="surrogateescape")
+    except OSError:
+        ctx_str = ""
+    fc_lines.append(f"{path} {ctx_str}\n")
+
+collect(root)
+for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+    for name in dirnames:
+        collect(os.path.join(dirpath, name))
+    for name in filenames:
+        collect(os.path.join(dirpath, name))
+
+fs_lines.sort()
+fc_lines.sort()
+with open(fs_out, "w", encoding="utf-8", errors="surrogateescape") as f:
+    f.writelines(fs_lines)
+with open(fc_out, "w", encoding="utf-8", errors="surrogateescape") as f:
+    f.writelines(fc_lines)
+PYEOF
         # https://source.android.com/docs/core/architecture/partitions/system-as-root
         if [[ "$PARTITION" == "system" ]] && [ -d "$FW_DIR/${MODEL}_${CSC}/system/system" ]; then
             sed -i -e "s|$TMP_DIR |/ |g" -e "s|$TMP_DIR||g" "$FW_DIR/${MODEL}_${CSC}/file_context-$PARTITION"

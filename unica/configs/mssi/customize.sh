@@ -104,17 +104,27 @@ SAFE_ADD_TO_WORK_DIR()
 }
 # ]
 
-if [[ "$SOURCE_EXTRA_FIRMWARES" != "SM-A346"* ]]; then
-    LOGE "- Unsupported firmware for MediaTek Compatibility Module: $SOURCE_EXTRA_FIRMWARES"
+# Resolve MediaTek donor firmware: prefer SOURCE_EXTRA_FIRMWARES if set, otherwise use TARGET_FIRMWARE
+# (On the S26 Ultra m3q base, TARGET_FIRMWARE SM-A346B serves as the MT6877 donor to avoid downloading it twice.)
+MTK_DONOR_FIRMWARE=""
+if [ -n "$SOURCE_EXTRA_FIRMWARES" ]; then
+    IFS=':' read -r -a SOURCE_EXTRA_FIRMWARES_ARR <<< "$SOURCE_EXTRA_FIRMWARES"
+    MTK_DONOR_FIRMWARE="${SOURCE_EXTRA_FIRMWARES_ARR[0]}"
+elif [ -n "$TARGET_FIRMWARE" ]; then
+    MTK_DONOR_FIRMWARE="$TARGET_FIRMWARE"
+fi
+
+if [[ "$MTK_DONOR_FIRMWARE" != "SM-A346"* ]]; then
+    LOGE "- Unsupported firmware for MediaTek Compatibility Module: $MTK_DONOR_FIRMWARE"
     exit 1
 fi
 
 # UN1CA: this patch is not complete! It relies on the whole build system and modules to produce a working
 # MediaTek-compatible image.
 
-IFS=':' read -r -a SOURCE_EXTRA_FIRMWARES_ARR <<< "$SOURCE_EXTRA_FIRMWARES"
-MODEL="$(cut -d "/" -f 1 -s <<< "${SOURCE_EXTRA_FIRMWARES_ARR[0]}")"
-REGION="$(cut -d "/" -f 2 -s <<< "${SOURCE_EXTRA_FIRMWARES_ARR[0]}")"
+MODEL="$(cut -d "/" -f 1 -s <<< "$MTK_DONOR_FIRMWARE")"
+REGION="$(cut -d "/" -f 2 -s <<< "$MTK_DONOR_FIRMWARE")"
+LOG "- Using MediaTek donor firmware: $MODEL/$REGION (port base: $SOURCE_FIRMWARE)"
 
 LOG_STEP_IN "- Patching system_ext"
 # bin, lib64, lib
@@ -482,5 +492,5 @@ if ! APPLY_PATCH "system" "system/framework/services.jar" "$MODPATH/pictureQuali
     LOGW "MTK PictureQuality services.jar patch did not apply cleanly on SDK $SOURCE_PLATFORM_SDK_VERSION (needs QCOM/One UI 9 port)"
 fi
 
-unset MODEL REGION FTP VEX_LIBS LIBS GTS_LIBS DOLBY_LIB_VER SOURCE_EXTRA_FIRMWARES_ARR
+unset MODEL REGION MTK_DONOR_FIRMWARE FTP VEX_LIBS LIBS GTS_LIBS DOLBY_LIB_VER SOURCE_EXTRA_FIRMWARES_ARR
 unset -f ADD_JAR_TO_CLASSPATH SAFE_ADD_TO_WORK_DIR

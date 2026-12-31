@@ -3,6 +3,8 @@
 /vendor/etc/init u:object_r:vendor_configs_file:s0
 /vendor/etc/init/tee_blobs\.rc u:object_r:vendor_configs_file:s0
 /vendor/lib u:object_r:vendor_file:s0
+/vendor/lib/hw u:object_r:vendor_hal_file:s0
+/vendor/lib/hw/gatekeeper\.mt6877\.so u:object_r:vendor_file:s0
 /vendor/lib/libFaceService\.so u:object_r:vendor_file:s0
 /vendor/lib/libsecfr_engine\.so u:object_r:vendor_file:s0
 /vendor/lib64 u:object_r:vendor_file:s0

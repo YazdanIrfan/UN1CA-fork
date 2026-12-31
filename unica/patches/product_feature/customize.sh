@@ -1746,9 +1746,23 @@ if $SOURCE_WLAN_SUPPORT_80211AX; then
             APPLY_PATCH "system_ext" "priv-app/SystemUI/SystemUI.apk" \
                 "$MODPATH/wifi/80211ax/SystemUI.apk/0001-Disable-80211AX-support.patch"
         else
-            # TODO handle these conditions
-            LOG_MISSING_PATCHES "SOURCE_WLAN_SUPPORT_80211AX" "TARGET_WLAN_SUPPORT_80211AX" || true
-            LOG_MISSING_PATCHES "SOURCE_WLAN_SUPPORT_80211AX_6GHZ" "TARGET_WLAN_SUPPORT_80211AX_6GHZ"
+            if [ "$SOURCE_PLATFORM_SDK_VERSION" -ge "37" ]; then
+                # One UI 9 centralizes the 6 GHz product decision in SemFrameworkFacade.
+                SMALI_PATCH "system" "system/framework/semwifi-service.jar" \
+                    "smali/com/samsung/android/server/wifi/SemFrameworkFacade.smali" "return" \
+                    "isSupported6Ghz()Z" \
+                    "false"
+                SMALI_PATCH "system" "system/framework/semwifi-service.jar" \
+                    "smali/com/samsung/android/server/wifi/ap/SemSoftApConfiguration.smali" "replaceall" \
+                    "SPF_11ax=true" \
+                    "SPF_11ax=false"
+                LOGW "Deferred: remaining 80211AX chipinfo/UI removal patches on One UI 9"
+                echo "/system/system/framework/semwifi-service.jar wifi/80211ax (partial: SPF_11ax=false, isSupported6Ghz=false)" >> "$OUT_DIR/skipped_patches.txt"
+            else
+                # TODO handle these conditions
+                LOG_MISSING_PATCHES "SOURCE_WLAN_SUPPORT_80211AX" "TARGET_WLAN_SUPPORT_80211AX" || true
+                LOG_MISSING_PATCHES "SOURCE_WLAN_SUPPORT_80211AX_6GHZ" "TARGET_WLAN_SUPPORT_80211AX_6GHZ"
+            fi
         fi
     fi
 else
@@ -2241,8 +2255,17 @@ if ! $SOURCE_WLAN_SUPPORT_MOBILEAP_WIFI_CONCURRENCY; then
     fi
 else
     if ! $TARGET_WLAN_SUPPORT_MOBILEAP_WIFI_CONCURRENCY; then
-        # TODO handle this condition
-        LOG_MISSING_PATCHES "SOURCE_WLAN_SUPPORT_MOBILEAP_WIFI_CONCURRENCY" "TARGET_WLAN_SUPPORT_MOBILEAP_WIFI_CONCURRENCY"
+        if [ "$SOURCE_PLATFORM_SDK_VERSION" -ge "37" ]; then
+            SMALI_PATCH "system" "system/framework/semwifi-service.jar" \
+                "smali/com/samsung/android/server/wifi/ap/SemSoftApConfiguration.smali" "replaceall" \
+                "SPF_Concurrency=true" \
+                "SPF_Concurrency=false"
+            LOGW "Deferred: remaining MOBILEAP_WIFI_CONCURRENCY removal patches on One UI 9"
+            echo "/system/system/framework/semwifi-service.jar wifi/concurrency (partial: SPF_Concurrency=false)" >> "$OUT_DIR/skipped_patches.txt"
+        else
+            # TODO handle this condition
+            LOG_MISSING_PATCHES "SOURCE_WLAN_SUPPORT_MOBILEAP_WIFI_CONCURRENCY" "TARGET_WLAN_SUPPORT_MOBILEAP_WIFI_CONCURRENCY"
+        fi
     fi
 fi
 

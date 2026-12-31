@@ -163,10 +163,21 @@ jobs:
         timeout-minutes: 30
         run: ./scripts/build_dependencies.sh
 
+      - name: Install samloader-rs
+        run: |
+          mkdir -p "$TOOLS_DIR/bin"
+          curl -fsSL --retry 3 -o /tmp/samloader-rs.zip \
+            "https://github.com/topjohnwu/samloader-rs/releases/download/3.0.0/samloader-v3.0.0-linux-x86_64.zip"
+          unzip -oq /tmp/samloader-rs.zip -d /tmp/samloader-rs
+          mv -f /tmp/samloader-rs/samloader "$TOOLS_DIR/bin/samloader-rs"
+          chmod +x "$TOOLS_DIR/bin/samloader-rs"
+          rm -rf /tmp/samloader-rs /tmp/samloader-rs.zip
+          "$TOOLS_DIR/bin/samloader-rs" --version
+
       - name: Download stock firmwares
         uses: nick-fields/retry@v4
         with:
-          timeout_minutes: 120
+          timeout_minutes: 45
           max_attempts: 3
           retry_on: any
           command: ./scripts/download_fw.sh

@@ -102,6 +102,18 @@ GET_LATEST_FIRMWARE()
     _CHECK_NON_EMPTY_PARAM "MODEL" "$1" || return 1
     _CHECK_NON_EMPTY_PARAM "CSC" "$2" || return 1
 
+    local LATEST=""
+    if [ -x "$TOOLS_DIR/bin/samloader-rs" ]; then
+        LATEST="$("$TOOLS_DIR/bin/samloader-rs" check-update -m "$1" -r "$2" 2> /dev/null | head -n 1 | tr -d '\r')"
+    elif command -v samloader-rs &> /dev/null; then
+        LATEST="$(samloader-rs check-update -m "$1" -r "$2" 2> /dev/null | head -n 1 | tr -d '\r')"
+    fi
+
+    if [ -n "$LATEST" ]; then
+        echo "$LATEST"
+        return 0
+    fi
+
     curl -s -A "SAMSUNG-Android" --retry 3 -m 10 "https://fota-cloud-dn.ospserver.net/firmware/$2/$1/version.xml" \
         | perl -nE 'say $1 if /<latest[^>]*>(.*?)<\/latest>/'
 }

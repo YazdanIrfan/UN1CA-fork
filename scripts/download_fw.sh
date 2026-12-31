@@ -4,7 +4,13 @@
 
 # [
 source "$SRC_DIR/scripts/utils/firmware_utils.sh" || exit 1
-source "$TOOLS_DIR/venv/bin/activate" || exit 1
+
+SAMLOADER_RS=""
+if [ -x "$TOOLS_DIR/bin/samloader-rs" ]; then
+    SAMLOADER_RS="$TOOLS_DIR/bin/samloader-rs"
+elif command -v samloader-rs &> /dev/null; then
+    SAMLOADER_RS="$(command -v samloader-rs)"
+fi
 
 FORCE=false
 
@@ -151,28 +157,60 @@ for i in "${FIRMWARES[@]}"; do
     LOG "- Downloading firmware..."
     [ -f "$ODIN_DIR/${MODEL}_${CSC}/.downloaded" ] && rm -rf "$ODIN_DIR/${MODEL}_${CSC}"
     mkdir -p "$ODIN_DIR/${MODEL}_${CSC}"
-    # Anan's samloader stores its logs in the current working directory, let's move into OUT_DIR just for this time
-    (
-    cd "$OUT_DIR" || exit 1
-    samloader -m "$MODEL" -r "$CSC" -i "$IMEI" -s "$SERIAL_NO" download -O "$ODIN_DIR/${MODEL}_${CSC}" 1> /dev/null || exit 1
-    )
 
-    ZIP_FILE="$(find "$ODIN_DIR/${MODEL}_${CSC}" -name "*.zip" | sort -r | head -n 1)"
-    if [ ! "$ZIP_FILE" ] || [ ! -f "$ZIP_FILE" ]; then
-        LOG "\033[0;31m! Download failed\033[0m"
-        exit 1
+    if [ -n "$SAMLOADER_RS" ]; then
+        LOG "- Using samloader-rs (parallel, on-the-fly decrypt, BL+AP only)..."
+        if ! "$SAMLOADER_RS" download \
+                -m "$MODEL" \
+                -r "$CSC" \
+                -v "$LATEST_FIRMWARE" \
+                -j 16 \
+                -s bl,ap \
+                -d "$ODIN_DIR/${MODEL}_${CSC}" \
+                -f; then
+            LOG "\033[0;31m! samloader-rs download failed\033[0m"
+            exit 1
+        fi
+
+        BL_FOUND="$(find "$ODIN_DIR/${MODEL}_${CSC}" -maxdepth 1 -type f -name "BL_*.md5" | head -n 1)"
+        AP_FOUND="$(find "$ODIN_DIR/${MODEL}_${CSC}" -maxdepth 1 -type f -name "AP_*.md5" | head -n 1)"
+        if [ ! "$BL_FOUND" ] || [ ! "$AP_FOUND" ]; then
+            LOG "\033[0;31m! Download completed but BL/AP tar.md5 files are missing\033[0m"
+            ls -la "$ODIN_DIR/${MODEL}_${CSC}" || true
+            exit 1
+        fi
+
+        LOG "- Verifying Odin packages with samloader-rs..."
+        "$SAMLOADER_RS" verify-md5 "$BL_FOUND" "$AP_FOUND" || exit 1
+    else
+        source "$TOOLS_DIR/venv/bin/activate" || exit 1
+        # Anan's samloader stores its logs in the current working directory, let's move into OUT_DIR just for this time
+        (
+            cd "$OUT_DIR" || exit 1
+            samloader -m "$MODEL" -r "$CSC" -i "$IMEI" -s "$SERIAL_NO" download -O "$ODIN_DIR/${MODEL}_${CSC}" || exit 1
+        )
+        RC=$?
+        deactivate 2> /dev/null || true
+        if [ "$RC" -ne 0 ]; then
+            LOG "\033[0;31m! samloader download failed (exit code $RC)\033[0m"
+            exit 1
+        fi
+
+        ZIP_FILE="$(find "$ODIN_DIR/${MODEL}_${CSC}" -name "*.zip" | sort -r | head -n 1)"
+        if [ ! "$ZIP_FILE" ] || [ ! -f "$ZIP_FILE" ]; then
+            LOG "\033[0;31m! Download failed (no firmware zip produced; check IMEI/TAC for $MODEL/$CSC)\033[0m"
+            exit 1
+        fi
+
+        LOG "- Extracting $(basename "$ZIP_FILE")..."
+        EVAL "unzip -o \"$ZIP_FILE\" -d \"$ODIN_DIR/${MODEL}_${CSC}\" && rm -rf \"$ZIP_FILE\"" || exit 1
+
+        VERIFY_ODIN_PACKAGES
     fi
-
-    LOG "- Extracting $(basename "$ZIP_FILE")..."
-    EVAL "unzip -o \"$ZIP_FILE\" -d \"$ODIN_DIR/${MODEL}_${CSC}\" && rm -rf \"$ZIP_FILE\"" || exit 1
-
-    VERIFY_ODIN_PACKAGES
 
     echo -n "$LATEST_FIRMWARE" > "$ODIN_DIR/${MODEL}_${CSC}/.downloaded"
 
     LOG_STEP_OUT; LOG_STEP_OUT
 done
-
-deactivate
 
 exit 0

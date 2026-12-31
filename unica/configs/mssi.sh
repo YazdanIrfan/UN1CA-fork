@@ -21,8 +21,8 @@
 # MediaTek Donor: Galaxy A34 5G (a34x / Dimensity 1080 - mt6877v)
 SOURCE_NAME="Galaxy S26 Ultra"
 SOURCE_CODENAME="m3q"
-SOURCE_FIRMWARE="SM-S948B/EUX/35003251"
-SOURCE_EXTRA_FIRMWARES=("SM-A346B/EUX/351648447351835")
+SOURCE_FIRMWARE="SM-S948B/EUX/35658079"
+SOURCE_EXTRA_FIRMWARES=()
 # system/build.prop ro.build.version.sdk=37
 SOURCE_PLATFORM_SDK_VERSION=37
 # vendor/build.prop ro.product.first_api_level=36

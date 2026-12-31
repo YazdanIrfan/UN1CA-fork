@@ -1,10 +1,10 @@
 # Remove the legacy WSM userspace stack. It cannot provide a valid trust
 # result on an unlocked device and only adds another failing HAL path.
-DELETE_FROM_WORK_DIR "system" "system/etc/public.libraries-wsm.samsung.txt"
-DELETE_FROM_WORK_DIR "system" "system/lib/libhal.wsm.samsung.so"
-DELETE_FROM_WORK_DIR "system" "system/lib/vendor.samsung.hardware.security.wsm.service-V1-ndk.so"
-DELETE_FROM_WORK_DIR "system" "system/lib64/libhal.wsm.samsung.so"
-DELETE_FROM_WORK_DIR "system" "system/lib64/vendor.samsung.hardware.security.wsm.service-V1-ndk.so"
+[ -e "$WORK_DIR/system/system/etc/public.libraries-wsm.samsung.txt" ] && DELETE_FROM_WORK_DIR "system" "system/etc/public.libraries-wsm.samsung.txt"
+[ -e "$WORK_DIR/system/system/lib/libhal.wsm.samsung.so" ] && DELETE_FROM_WORK_DIR "system" "system/lib/libhal.wsm.samsung.so"
+[ -e "$WORK_DIR/system/system/lib/vendor.samsung.hardware.security.wsm.service-V1-ndk.so" ] && DELETE_FROM_WORK_DIR "system" "system/lib/vendor.samsung.hardware.security.wsm.service-V1-ndk.so"
+[ -e "$WORK_DIR/system/system/lib64/libhal.wsm.samsung.so" ] && DELETE_FROM_WORK_DIR "system" "system/lib64/libhal.wsm.samsung.so"
+[ -e "$WORK_DIR/system/system/lib64/vendor.samsung.hardware.security.wsm.service-V1-ndk.so" ] && DELETE_FROM_WORK_DIR "system" "system/lib64/vendor.samsung.hardware.security.wsm.service-V1-ndk.so"
 
 # Install the static KnoxPatch dispatcher into framework.jar. The dispatcher
 # scopes app-facing spoofing to the same packages as upstream KnoxPatch.

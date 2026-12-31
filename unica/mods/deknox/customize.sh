@@ -202,8 +202,8 @@ DELETE_FROM_WORK_DIR "system" "system/priv-app/KnoxGuard"
 DELETE_FROM_WORK_DIR "system" "system/etc/permissions/privapp-permissions-com.samsung.android.kgclient.xml"
 
 # DualDAR
-DELETE_FROM_WORK_DIR "system" "system/bin/dualdard"
-DELETE_FROM_WORK_DIR "system" "system/etc/init/dualdard.rc"
+[ -e "$WORK_DIR/system/system/bin/dualdard" ] && DELETE_FROM_WORK_DIR "system" "system/bin/dualdard"
+[ -e "$WORK_DIR/system/system/etc/init/dualdard.rc" ] && DELETE_FROM_WORK_DIR "system" "system/etc/init/dualdard.rc"
 # DELETE_FROM_WORK_DIR "system" "system/lib64/libdualdar.so"
 # DELETE_FROM_WORK_DIR "system" "system/lib64/aidl_comm_ddar_client.so"
 # DELETE_FROM_WORK_DIR "system" "system/lib64/vendor.samsung.hardware.tlc.ddar-V1-ndk.so"
@@ -232,16 +232,16 @@ DELETE_FROM_WORK_DIR "system" "system/etc/permissions/privapp-permissions-com.sa
 DELETE_FROM_WORK_DIR "system" "system/priv-app/KnoxMposAgent"
 
 # eSE COS
-DELETE_FROM_WORK_DIR "system" "system/bin/sem_daemon"
-DELETE_FROM_WORK_DIR "system" "system/etc/init/sem_early.rc"
-DELETE_FROM_WORK_DIR "system" "system/etc/permissions/privapp-permissions-com.sem.factoryapp.xml"
+[ -e "$WORK_DIR/system/system/bin/sem_daemon" ] && DELETE_FROM_WORK_DIR "system" "system/bin/sem_daemon"
+[ -e "$WORK_DIR/system/system/etc/init/sem_early.rc" ] && DELETE_FROM_WORK_DIR "system" "system/etc/init/sem_early.rc"
+[ -e "$WORK_DIR/system/system/etc/permissions/privapp-permissions-com.sem.factoryapp.xml" ] && DELETE_FROM_WORK_DIR "system" "system/etc/permissions/privapp-permissions-com.sem.factoryapp.xml"
 DELETE_FROM_WORK_DIR "system" "system/lib64/libsec_sem.so"
 DELETE_FROM_WORK_DIR "system" "system/lib64/libsec_semAidl.so"
 # DELETE_FROM_WORK_DIR "system" "system/lib64/libsec_semRil.so"
 DELETE_FROM_WORK_DIR "system" "system/lib64/libsec_semTlc.so"
 # DELETE_FROM_WORK_DIR "system" "system/lib64/libspictrl.so"
 DELETE_FROM_WORK_DIR "system" "system/lib64/vendor.samsung.hardware.security.sem-V1-ndk.so"
-DELETE_FROM_WORK_DIR "system" "system/priv-app/SEMFactoryApp"
+[ -e "$WORK_DIR/system/system/priv-app/SEMFactoryApp" ] && DELETE_FROM_WORK_DIR "system" "system/priv-app/SEMFactoryApp"
 
 # Weaver
 # DELETE_FROM_WORK_DIR "system" "system/lib64/libhermes_cred.so"
@@ -252,9 +252,9 @@ DELETE_FROM_WORK_DIR "system" "system/priv-app/HdmApk"
 DELETE_FROM_WORK_DIR "system" "system/etc/permissions/privapp-permissions-com.samsung.android.hdmapp.xml"
 
 # WSM
-DELETE_FROM_WORK_DIR "system" "system/etc/public.libraries-wsm.samsung.txt"
-DELETE_FROM_WORK_DIR "system" "system/lib64/libhal.wsm.samsung.so"
-DELETE_FROM_WORK_DIR "system" "system/lib64/vendor.samsung.hardware.security.wsm.service-V1-ndk.so"
+[ -e "$WORK_DIR/system/system/etc/public.libraries-wsm.samsung.txt" ] && DELETE_FROM_WORK_DIR "system" "system/etc/public.libraries-wsm.samsung.txt"
+[ -e "$WORK_DIR/system/system/lib64/libhal.wsm.samsung.so" ] && DELETE_FROM_WORK_DIR "system" "system/lib64/libhal.wsm.samsung.so"
+[ -e "$WORK_DIR/system/system/lib64/vendor.samsung.hardware.security.wsm.service-V1-ndk.so" ] && DELETE_FROM_WORK_DIR "system" "system/lib64/vendor.samsung.hardware.security.wsm.service-V1-ndk.so"
 
 # Knox ZeroTrust
 DELETE_FROM_WORK_DIR "system" "system/etc/permissions/privapp-permissions-com.samsung.android.knox.zt.framework.xml"

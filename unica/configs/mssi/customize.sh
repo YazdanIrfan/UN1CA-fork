@@ -152,7 +152,7 @@ LOG_STEP_IN "- Patching system_ext"
 # bin, lib64, lib
 DELETE_FROM_WORK_DIR "system_ext" "bin"
 DELETE_FROM_WORK_DIR "system_ext" "lib64"
-DELETE_FROM_WORK_DIR "system_ext" "lib"
+[ -e "$WORK_DIR/system_ext/lib" ] && DELETE_FROM_WORK_DIR "system_ext" "lib"
 ADD_TO_WORK_DIR "$MODEL/$REGION" "system_ext" "bin"
 ADD_TO_WORK_DIR "$MODEL/$REGION" "system_ext" "lib64"
 ADD_TO_WORK_DIR "$MODEL/$REGION" "system_ext" "lib"
@@ -173,8 +173,10 @@ ADD_JAR_TO_CLASSPATH "bootclasspath" "BOOTCLASSPATH" "/system_ext/framework/medi
 ADD_JAR_TO_CLASSPATH "bootclasspath" "DEX2OATBOOTCLASSPATH" "/system_ext/framework/mediatek-common.jar"
 ADD_JAR_TO_CLASSPATH "bootclasspath" "BOOTCLASSPATH" "/system_ext/framework/mediatek-framework.jar"
 ADD_JAR_TO_CLASSPATH "bootclasspath" "DEX2OATBOOTCLASSPATH" "/system_ext/framework/mediatek-framework.jar"
-ADD_JAR_TO_CLASSPATH "bootclasspath" "BOOTCLASSPATH" "/system_ext/framework/mediatek-ims-base.jar"
-ADD_JAR_TO_CLASSPATH "bootclasspath" "DEX2OATBOOTCLASSPATH" "/system_ext/framework/mediatek-ims-base.jar"
+if [ -f "$WORK_DIR/system_ext/framework/mediatek-ims-base.jar" ]; then
+    ADD_JAR_TO_CLASSPATH "bootclasspath" "BOOTCLASSPATH" "/system_ext/framework/mediatek-ims-base.jar"
+    ADD_JAR_TO_CLASSPATH "bootclasspath" "DEX2OATBOOTCLASSPATH" "/system_ext/framework/mediatek-ims-base.jar"
+fi
 
 # etc
 DELETE_FROM_WORK_DIR "system_ext" "etc/init"
@@ -405,7 +407,8 @@ SAFE_ADD_TO_WORK_DIR "$MODEL/$REGION" "system" "system/framework/verizon.net.sip
 SAFE_ADD_TO_WORK_DIR "$MODEL/$REGION" "system" "system/framework/msync-lib.jar"
 
 # Remove unsupported features
-DELETE_FROM_WORK_DIR "system" "system/etc/public.libraries-edensdk.samsung.txt"
+[ -f "$WORK_DIR/system/system/etc/public.libraries-edensdk.samsung.txt" ] && \
+    DELETE_FROM_WORK_DIR "system" "system/etc/public.libraries-edensdk.samsung.txt"
 
 # Disable live blur and Relumino (not stable on MT6877)
 SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_GRAPHICS_SUPPORT_3D_SURFACE_TRANSITION_FLAG" --delete
@@ -505,13 +508,27 @@ SET_PROP "system" "sys.ipo.disable" "1"
 
 LOG_STEP_OUT
 
-# MTK PictureQuality patches (Fede2782's originals target One UI 8 LSI smali).
-# On One UI 9 S26 Ultra (QCOM), apply if compatible, otherwise log warning so we can regenerate.
-if ! APPLY_PATCH "system" "system/framework/framework.jar" "$MODPATH/pictureQuality/framework.jar/0001-Implement-MTK-PictureQuality.patch"; then
-    LOGW "MTK PictureQuality framework.jar patch did not apply cleanly on SDK $SOURCE_PLATFORM_SDK_VERSION (needs QCOM/One UI 9 port)"
-fi
-if ! APPLY_PATCH "system" "system/framework/services.jar" "$MODPATH/pictureQuality/services.jar/0001-Implement-MTK-PictureQuality.patch"; then
-    LOGW "MTK PictureQuality services.jar patch did not apply cleanly on SDK $SOURCE_PLATFORM_SDK_VERSION (needs QCOM/One UI 9 port)"
+# MTK PictureQuality implementation
+# On One UI 9 (SDK 37+, S26 Ultra QCOM base), install the ported api37 MTK smali classes directly
+# instead of Fede2782's One UI 8 LSI diff patches.
+if [ "$SOURCE_PLATFORM_SDK_VERSION" -ge "37" ]; then
+    LOG_STEP_IN "- Applying One UI 9 MTK PictureQuality implementation"
+    DECODE_APK "system" "system/framework/framework.jar"
+    cp -f "$MODPATH/pictureQuality/api37/framework.jar/smali_classes6/com/samsung/android/displayquality/SemDisplayQualityFeature.smali" \
+        "$APKTOOL_DIR/system/framework/framework.jar/smali_classes6/com/samsung/android/displayquality/SemDisplayQualityFeature.smali" || \
+        ABORT "Failed to install MTK SemDisplayQualityFeature.smali into framework.jar"
+
+    DECODE_APK "system" "system/framework/services.jar"
+    cp -f "$MODPATH/pictureQuality/api37/services.jar/smali_classes2/com/samsung/android/displayquality/SemDisplayQuality.smali" \
+        "$APKTOOL_DIR/system/framework/services.jar/smali_classes2/com/samsung/android/displayquality/SemDisplayQuality.smali" || \
+        ABORT "Failed to install MTK SemDisplayQuality.smali into services.jar"
+    cp -f "$MODPATH/pictureQuality/api37/services.jar/smali_classes2/com/samsung/android/displayquality/PictureQualityHelper.smali" \
+        "$APKTOOL_DIR/system/framework/services.jar/smali_classes2/com/samsung/android/displayquality/PictureQualityHelper.smali" || \
+        ABORT "Failed to install MTK PictureQualityHelper.smali into services.jar"
+    LOG_STEP_OUT
+else
+    APPLY_PATCH "system" "system/framework/framework.jar" "$MODPATH/pictureQuality/framework.jar/0001-Implement-MTK-PictureQuality.patch"
+    APPLY_PATCH "system" "system/framework/services.jar" "$MODPATH/pictureQuality/services.jar/0001-Implement-MTK-PictureQuality.patch"
 fi
 
 unset MODEL REGION MTK_DONOR_FIRMWARE FTP VEX_LIBS LIBS GTS_LIBS DOLBY_LIB_VER SOURCE_EXTRA_FIRMWARES_ARR

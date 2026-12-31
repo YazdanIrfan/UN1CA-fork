@@ -85,21 +85,43 @@ SAFE_ADD_TO_WORK_DIR()
     local SRC_SPEC="$1"
     local PART="$2"
     local ITEM="$3"
-    local SRC_DIR_PATH
+    local SRC_BASE SRC_FILE_PATH
 
     if [[ "$SRC_SPEC" == *"/"* ]]; then
         local M R
         M="$(cut -d "/" -f 1 -s <<< "$SRC_SPEC")"
         R="$(cut -d "/" -f 2 -s <<< "$SRC_SPEC")"
-        SRC_DIR_PATH="$FW_DIR/${M}_${R}/$PART/$ITEM"
+        SRC_BASE="$FW_DIR/${M}_${R}"
     else
-        SRC_DIR_PATH="$SRC_DIR/prebuilts/samsung/$SRC_SPEC/$PART/$ITEM"
+        SRC_BASE="$SRC_DIR/prebuilts/samsung/$SRC_SPEC"
     fi
 
-    if [ -e "$SRC_DIR_PATH" ] || [ -L "$SRC_DIR_PATH" ]; then
+    while [[ "${ITEM:0:1}" == "/" ]]; do
+        ITEM="${ITEM:1}"
+    done
+
+    if [[ "$PART" == "system_ext" ]]; then
+        if [ -d "$SRC_BASE/system_ext" ]; then
+            SRC_FILE_PATH="$SRC_BASE/system_ext/$ITEM"
+        elif [ -d "$SRC_BASE/system/system/system_ext" ]; then
+            SRC_FILE_PATH="$SRC_BASE/system/system/system_ext/$ITEM"
+        else
+            SRC_FILE_PATH="$SRC_BASE/system/system_ext/$ITEM"
+        fi
+    elif [[ "$PART" == "system" ]]; then
+        if [ -d "$SRC_BASE/system/system" ]; then
+            SRC_FILE_PATH="$SRC_BASE/system/$ITEM"
+        else
+            SRC_FILE_PATH="$SRC_BASE/system/${ITEM#system/}"
+        fi
+    else
+        SRC_FILE_PATH="$SRC_BASE/$PART/$ITEM"
+    fi
+
+    if [ -e "$SRC_FILE_PATH" ] || [ -L "$SRC_FILE_PATH" ] || [ -e "$SRC_FILE_PATH.00" ]; then
         ADD_TO_WORK_DIR "$SRC_SPEC" "$PART" "$ITEM"
     else
-        LOGW "Skipping missing item: [$SRC_SPEC] $PART/$ITEM"
+        LOGW "Skipping missing item: [$SRC_SPEC] $PART/$ITEM (checked $SRC_FILE_PATH)"
     fi
 }
 # ]

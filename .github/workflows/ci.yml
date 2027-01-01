@@ -81,7 +81,7 @@ jobs:
           APT::Get::Assume-Yes "true";
           EOF
           sudo find /etc/apt/sources.list.d/ -type f ! -name "ubuntu.sources" -exec mv {} {}.disabled \; 2>/dev/null || true
-          PACKAGES="7zip attr ccache clang curl ffmpeg fuse3 jq libbrotli-dev libbz2-dev libgtest-dev libprotobuf-dev libunwind-dev libpcre2-dev libzstd-dev lld protobuf-compiler webp xxd erofs-utils fuse2fs"
+          PACKAGES="7zip attr ccache clang curl ffmpeg fuse3 jq libbrotli-dev libbz2-dev libgtest-dev libprotobuf-dev libunwind-dev libpcre2-dev libzstd-dev lld protobuf-compiler secilc webp xxd erofs-utils fuse2fs"
           MIRRORS=(
             ""
             "http://archive.ubuntu.com/ubuntu"
@@ -183,6 +183,31 @@ jobs:
         with:
           path: out/tools
           key: ${{ steps.build_config.outputs.tools_key }}
+
+      - name: Install AOSP ART host tools (profman, dex2oat)
+        run: |
+          ART_HOST_DIR="$TOOLS_DIR/art-host"
+          if [ ! -x "$ART_HOST_DIR/bin/profman" ] || [ ! -x "$ART_HOST_DIR/bin/dex2oat64" ]; then
+            mkdir -p "$ART_HOST_DIR"
+            curl -fsSL --retry 3 -o /tmp/art-host-x86_64.tar.gz \
+              "https://android.googlesource.com/platform/prebuilts/module_sdk/art/+archive/refs/heads/main/current/host-exports/x86_64.tar.gz"
+            tar -xzf /tmp/art-host-x86_64.tar.gz -C "$ART_HOST_DIR"
+            rm -f /tmp/art-host-x86_64.tar.gz
+            chmod +x "$ART_HOST_DIR/bin/profman" "$ART_HOST_DIR/bin/dex2oat64" "$ART_HOST_DIR/bin/dex2oatd64" 2>/dev/null || true
+          fi
+          if [ -d "$ART_HOST_DIR/lib" ] && [ ! -e "$ART_HOST_DIR/lib64" ]; then
+            ln -s lib "$ART_HOST_DIR/lib64"
+          fi
+          echo "PROFMAN=$ART_HOST_DIR/bin/profman" >> "$GITHUB_ENV"
+          echo "DEX2OAT=$ART_HOST_DIR/bin/dex2oat64" >> "$GITHUB_ENV"
+          echo "=== Shared library check ==="
+          ldd "$ART_HOST_DIR/bin/profman" || true
+          ldd "$ART_HOST_DIR/bin/dex2oat64" || true
+          echo "=== Tool smoke test ==="
+          LD_LIBRARY_PATH="$ART_HOST_DIR/lib:${LD_LIBRARY_PATH:-}" "$ART_HOST_DIR/bin/profman" --help >/dev/null 2>&1 || { echo "profman smoke test exit: $?"; }
+          LD_LIBRARY_PATH="$ART_HOST_DIR/lib:${LD_LIBRARY_PATH:-}" "$ART_HOST_DIR/bin/dex2oat64" --help >/dev/null 2>&1 || { echo "dex2oat64 smoke test exit: $?"; }
+          "$ART_HOST_DIR/bin/profman" --version 2>&1 || "$ART_HOST_DIR/bin/profman" --help 2>&1 | head -n 5 || true
+          echo "secilc: $(command -v secilc || echo 'MISSING')"
 
       - name: Restore cached source firmware
         id: cache-fw-source
